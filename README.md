@@ -1,6 +1,6 @@
 # QuPanel
 
-![QuPanel: your Qu mixer, on your Mac. Windows and Linux to follow](Docs/QuPanel-promo.png)
+[![QuPanel: your Qu mixer, on your Mac. Windows and Linux to follow](Docs/QuPanel-promo.png)](https://github.com/chrispurusha/QuPanel)
 
 A native Mac panel for the Allen & Heath Qu mixers (Qu-16, Qu-24, Qu-32, Qu-Pac and Qu-SB), over the network.
 It is an application, and an effect plug-in (VST3 and Audio Unit) that opens the same window from a track.
