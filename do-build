@@ -1,0 +1,80 @@
+#!/bin/zsh
+# Builds QuPanel.app, universal (arm64 + x86_64).
+#
+#   ./do-build                 build into build/ and install it in /Applications
+#   ./do-build --no-install    build only, into QUPANEL_OUT_DIR if that is set
+#   ./do-build --test          build only, into build/test, with the script reader of test/quScript.h and the memory checks
+
+set -e
+HERE=${0:a:h}
+SL=${SYNTHLIB_DIR:-$HERE/../SynthLib}
+NAME=QuPanel
+INSTALL=1
+TEST=0
+
+case "$1" in
+    "") ;;
+    --no-install) INSTALL=0 ;;
+    --test) INSTALL=0; TEST=1; QUPANEL_OUT_DIR=$HERE/build/test ;;
+    *) print -u2 "usage: ${0:t} [--no-install | --test]"; exit 2 ;;
+esac
+
+VERSION=${QUPANEL_VERSION:-0.1.0-dev}
+$SL/do-build
+
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+ARCHS=(-arch arm64 -arch x86_64 -mmacosx-version-min=12.0)
+FLAGS=($ARCHS -O2 -std=gnu11 -Wall -Wextra -Werror -DSYNTHLIB_VERSION_STRING="\"$VERSION\"" -I$HERE/src -I$SL/src -I$SL/plugin
+       -I$SL/ThirdParty/glfw/include -I$SL/ThirdParty/freetype/include)
+LIBS=($SL/build/libSynthLib.a $SL/build/libfreetype.a -framework Cocoa -framework Metal -framework QuartzCore
+      -framework CoreAudio -framework CoreMIDI -framework AudioToolbox)
+
+EXTRA=()
+(( TEST )) && ARCHS+=(-fsanitize=address,undefined) && FLAGS+=(-fsanitize=address,undefined -g -DQU_TEST -I$HERE/test) && EXTRA=($HERE/test/quScript.m)
+
+print "$NAME $VERSION"
+jobs=()
+for src in $HERE/src/*.c; do clang $FLAGS -c $src -o $WORK/${src:t:r}.o & jobs+=($!); done
+for src in $HERE/src/*.m $EXTRA; do clang $FLAGS -fobjc-arc -c $src -o $WORK/${src:t:r}.o & jobs+=($!); done
+for job in $jobs; do wait $job; done
+
+app=${QUPANEL_OUT_DIR:-$HERE/build}/$NAME.app
+rm -rf "$app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+clang++ $ARCHS -Wl,-dead_strip $WORK/*.o $LIBS -o "$app/Contents/MacOS/$NAME"
+cat > "$app/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>               <string>$NAME</string>
+    <key>CFBundleExecutable</key>         <string>$NAME</string>
+    <key>CFBundleIdentifier</key>         <string>com.chrispurusha.qupanel</string>
+    <key>CFBundlePackageType</key>        <string>APPL</string>
+    <key>CFBundleShortVersionString</key> <string>$VERSION</string>
+    <key>CFBundleVersion</key>            <string>$VERSION</string>
+    <key>LSMinimumSystemVersion</key>     <string>12.0</string>
+    <key>NSHighResolutionCapable</key>    <true/>
+    <key>NSLocalNetworkUsageDescription</key> <string>To find your Qu mixer on this network, and to show and work it.</string>
+    <key>NSPrincipalClass</key>           <string>NSApplication</string>
+</dict>
+</plist>
+PLIST
+if [[ -n $SYNTHLIB_RELEASE_BUILD ]]; then
+    codesign --force --options runtime --sign - "$app" 2>/dev/null
+else
+    $SL/tools/sign-local "$app"
+fi
+print "Built: $app ($(lipo -archs "$app/Contents/MacOS/$NAME"))"
+
+(( INSTALL )) || exit 0
+
+if pgrep -xq $NAME; then
+    print "Not installing: $NAME is running. Quit it and run ${0:t} again."
+else
+    rm -rf "/Applications/$NAME.app"
+    cp -R "$app" /Applications/
+    xattr -dr com.apple.quarantine "/Applications/$NAME.app" 2>/dev/null || true
+    print "Installed: /Applications/$NAME.app"
+fi

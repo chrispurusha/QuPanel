@@ -1,0 +1,64 @@
+# QuPanel
+
+A native Mac panel for the Allen & Heath Qu mixers (Qu-16, Qu-24, Qu-32, Qu-Pac and Qu-SB), over the network.
+It is an application, and an effect plug-in (VST3 and Audio Unit) that opens the same window from a track.
+
+> **Early, and it moves a real mixer.** Unlocked, it works live faders, mutes, preamps and 48V. It has been tried on one mixer, a Qu-24 with firmware 1.99, and only a fader, a pan and an EQ gain have been changed there. The other four models are worked out from Allen & Heath's published document and have **never been tried on the real thing**. Try it first with the speakers and the amplifiers off, never during a show.
+
+## Do you have a Qu-16, Qu-32, Qu-Pac or Qu-SB?
+
+Your help would settle what a document cannot. Looking is enough: QuPanel starts **Locked**, and changes nothing on the mixer until you unlock it.
+
+1. Connect, leave it locked, and compare the window with the mixer: the channels, groups and mixes it shows, the fader positions, and the meters on the **Meters** page with a signal on one channel at a time.
+2. Press **Log**, wait ten seconds, and press it again. It writes a text file with the mixer's settings and meters, without your channel names or network addresses, and shows you where it is.
+3. [Open an issue](https://github.com/chrispurusha/QuPanel/issues/new/choose) with the model, its firmware, what was right and what was not, and the file if you are happy to share it.
+
+A Qu-24 with other firmware is worth a report too.
+
+![QuPanel with a Qu-24 in software](Docs/qupanel.png)
+
+- **Mixer**: faders for the inputs, stereo inputs, FX, mixes, groups, matrix, DCAs and mute groups, with mute, PAFL, pan, name and meter; or the sends to any mix or FX on the same faders. Above them, the chosen channel: preamp, high-pass, gate, PEQ with its curve, GEQ, compressor, delay and routing.
+- **Scenes**: recall one of the hundred, after a question. **Meters**: all of them at once.
+- **Library**: save the mixer's settings in a file on this Mac, see later what differs, and put all or part of it back. It asks first, and saves the present settings before sending anything. 48V only if asked for. The mixer's stored scenes and its FX units' own settings cannot be put back.
+- **Automation**, in the plug-in: 32 controls your DAW can record and play. Assign each to a fader, a send, a mute, an EQ gain and so on by pressing it. The mixer follows only while the song plays, and never when a project opens.
+- It finds the mixer on the network by itself. **Find Mixer** looks again, **Address...** says where it is.
+- **It starts locked.** While it says Locked nothing here reaches the mixer; press the button to allow changes. 48V, an input's source, Flat and scenes always ask first.
+- **Log** writes what passes between QuPanel and the mixer to a text file, to go with a report. Nothing is sent anywhere.
+- One connection serves every QuPanel window and plug-in on the Mac. **Disconnect** leaves it to another program.
+
+## Building
+
+There is no download yet. It needs macOS 12 or later, Xcode's command line tools, and [SynthLib](https://github.com/chrispurusha/SynthLib) checked out beside this folder; for the VST3, the VST3 SDK too. SynthLib's `Docs/build.md` says how.
+
+    ./do-build                      the application, installed in /Applications
+    ./do-plugin                     the plug-ins, installed
+    ./do-test                       the checks, against a mixer in software; about 20 seconds
+    ./do-test host                  the Audio Unit in a small host
+    ./do-build --test               a build for scripted presses: it edits no real mixer (Docs/code-notes/tests.md)
+    ./do-uncrustify                 after any edit
+
+The first time, macOS asks whether QuPanel may use the local network: press Allow. If it was refused, change it in System Settings, Privacy & Security, Local Network.
+
+More: [design](Docs/design.md), [todo](Docs/todo.md), notes on each file in `Docs/code-notes`.
+
+## State of it
+
+| | |
+|---|---|
+| Qu-24, firmware 1.99 | Reads and shows the real mixer. A fader, a pan and an EQ gain were changed on it and read back. Every other edit, and putting saved settings back, only on a mixer in software |
+| Qu-16, Qu-32, Qu-Pac, Qu-SB | Only on a mixer in software, made from the same document as QuPanel itself, so it would share any mistake |
+| The plug-ins | Only in test hosts |
+
+If a mixer sends another number of meters than expected, QuPanel shows none and says so.
+
+## Licence
+
+GPL v3 or later: [LICENSE](LICENSE). Others' work it uses: [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Trademarks
+
+Allen & Heath, Qu and Qu-Pad are trademarks of Allen & Heath Ltd. This project is not affiliated with or endorsed by them.
+
+## Working with LLMs
+
+Development uses LLM assistance as a tool for research, coding, debugging and experimentation.

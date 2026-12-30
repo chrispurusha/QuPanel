@@ -1,0 +1,27 @@
+#!/bin/zsh
+# QuPanel's own settings for SynthLib's tools/doPlugin.zsh, which builds the plug-ins and says how it is run. The application is do-build's.
+#
+#   QU_PLUGIN_TEST=1 ./do-plugin      into build/test, never installed: its own settings, and it moves no real mixer
+
+HERE="${${(%):-%x}:A:h}"
+PREFIX=QU
+PLUGIN_NAME="QuPanel"
+BUNDLE_ID="com.chrispurusha.qupanel"
+AU_NAME="Chris Purusha: QuPanel"
+DESCRIPTION="A panel for the Allen & Heath Qu mixers"
+AU_DESCRIPTION="QuPanel - a panel for the Allen and Heath Qu mixers"
+AU_TYPE="aufx"
+AU_SUBTYPE="QuPn"
+DEFAULT_VERSION="0.1.0"
+MORE_LIBS=(-framework AudioToolbox)
+
+SOURCES=("$HERE/plugin/quPlugin.c" "$HERE/src/quMac.m" $HERE/src/qu*.c)
+
+if [[ -n $QU_PLUGIN_TEST ]]; then
+    MORE_DEFS=(-DQU_TEST -I"$HERE/test")
+    SOURCES+=("$HERE/test/quScript.m")
+    QU_PLUGIN_OUT_DIR="$HERE/build/test"
+    QU_NO_INSTALL=1
+fi
+
+source "${SYNTHLIB_DIR:-$HERE/../SynthLib}/tools/doPlugin.zsh"

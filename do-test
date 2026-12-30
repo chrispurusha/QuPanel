@@ -1,0 +1,32 @@
+#!/bin/zsh
+# Builds the core with the memory and thread checks on and tries it on a saved state, then against a mixer in software.
+# Sends nothing to any mixer: that build edits only what is on this Mac.
+set -e
+cd "${0:A:h}"
+
+if [[ $1 == host ]]; then           # the Audio Unit as built, in a small host
+    QU_PLUGIN_TEST=1 ./do-plugin au > /dev/null || exit 1
+    clang -std=gnu11 -O1 -g -Wall -Wextra -Werror -fobjc-arc -Isrc -Itest src/qu{Protocol,Log,Model,Laws,Find,Link,Store,Restore,Automation}.c test/quPretend.c test/quHostTest.m \
+        -framework Cocoa -framework AudioToolbox -o build/quHostTest && exec build/quHostTest
+    exit 1
+fi
+mkdir -p build
+CORE=(src/qu{Protocol,Log,Model,Laws,Find,Link,Store,Restore,Automation}.c)
+WARN=(-std=gnu11 -O1 -g -Wall -Wextra -Werror -Isrc -Itest -fno-sanitize-recover=all)
+
+jobs=()
+{ clang $WARN -fsanitize=address,undefined $CORE test/quTest.c -o build/quTest && build/quTest test/state.hex } & jobs+=($!)
+link() {
+    clang $WARN -fsanitize=$1 $CORE test/quPretend.c test/quLinkTest.c -o build/quLinkTest-$2 || return 1
+    local part parts=() bad=0
+    for part in {0..11}; do { build/quLinkTest-$2 test/state.hex $3 $part | sed "s/^/$2, /"; exit $pipestatus[1] } & parts+=($!); done
+    for part in $parts; do wait $part || bad=1; done
+    return $bad
+}
+link address,undefined memory 51401 & jobs+=($!)
+link thread threads 51402 & jobs+=($!)
+clang $WARN -DQU_PRETEND_MAIN $CORE test/quPretend.c -o build/quPretend & jobs+=($!)
+failed=0
+for job in $jobs; do wait $job || failed=1; done
+(( failed )) && print "FAILED"
+exit $failed
