@@ -22,19 +22,9 @@ Or download it from the [releases page](https://github.com/chrispurusha/QuPanel/
 | Windows | `-windows.zip`: Windows 10 (1809) or later. `x64` for an ordinary PC, `arm64` for Windows on ARM. Application and VST3 |
 | Linux | `-linux.tar.gz`: glibc 2.31 or later (Ubuntu 20.04, Debian 11), X11 or XWayland. Intel and ARM. Application and VST3 |
 
-## Do you have a Qu-16, Qu-32, Qu-Pac or Qu-SB?
+It is free and open source. Donations are gratefully received: see [Support](#support).
 
-Your help would settle what a document cannot. Looking is enough: QuPanel starts **Locked**, and changes nothing on the mixer until you unlock it.
-
-1. Connect, leave it locked, and compare the window with the mixer: the channels, groups and mixes it shows, the fader positions, and the meters on the **Meters** page with a signal on one channel at a time.
-2. Press **Log**, wait ten seconds, and press it again. It writes a text file with the mixer's settings and meters, without your channel names or network addresses, and shows you where it is.
-3. [Open an issue](https://github.com/chrispurusha/QuPanel/issues/new/choose) with the model, its firmware, what was right and what was not, and the file if you are happy to share it.
-
-A Qu-24 with other firmware is worth a report too.
-
-## Do you use Windows or Linux?
-
-Those versions are new and have only been tried on two test machines, with a mixer in software. A report that it works is as useful as one that it does not. Please [open an issue](https://github.com/chrispurusha/QuPanel/issues/new/choose) with your system and its version, your DAW if you used the plug-in, and the mixer's model: does it start, find the mixer, and show it as it is?
+## What it does
 
 ![QuPanel with a Qu-24 in software](Docs/qupanel.png)
 
@@ -47,24 +37,7 @@ Those versions are new and have only been tried on two test machines, with a mix
 - **Log** writes what passes between QuPanel and the mixer to a text file, to go with a report. Nothing is sent anywhere.
 - One connection serves every QuPanel window and plug-in on the computer. **Disconnect** leaves it to another program.
 
-## Building
-
-For the Mac it needs macOS 12 or later, Xcode's command line tools, and [SynthLib](https://github.com/chrispurusha/SynthLib) checked out beside this folder; for the VST3, the VST3 SDK too. SynthLib's `Docs/build.md` says how.
-
-    ./do-build                      the application, installed in /Applications
-    ./do-plugin                     the plug-ins, installed
-    ./do-test                       the checks, against a mixer in software; about 20 seconds
-    ./do-test host                  the Audio Unit in a small host
-    ./do-build --test               a build for scripted presses: it edits no real mixer (Docs/code-notes/tests.md)
-    ./do-uncrustify                 after any edit
-    tools/do-windows                Windows, x64 and arm64, built on a Mac: application and VST3
-    ../SynthLib/tools/do-linux-app .      Linux, x86_64 and aarch64, built on a Mac: the application
-    ../SynthLib/tools/do-linux-plugin .   and the VST3
-    ./do-release beta               the .dmg, the Windows .zip and the Linux .tar.gz, on the Desktop
-
 The first time, macOS asks whether QuPanel may use the local network: press Allow. If it was refused, change it in System Settings, Privacy & Security, Local Network.
-
-More: [design](Docs/design.md), [todo](Docs/todo.md), notes on each file in `Docs/code-notes`.
 
 ## State of it
 
@@ -77,6 +50,26 @@ More: [design](Docs/design.md), [todo](Docs/todo.md), notes on each file in `Doc
 | The Mac plug-ins | Only in test hosts |
 
 If a mixer sends another number of meters than expected, QuPanel shows none and says so.
+
+More: [design](Docs/design.md), [todo](Docs/todo.md).
+
+### Do you have a Qu-16, Qu-32, Qu-Pac or Qu-SB?
+
+Your help would settle what a document cannot. Looking is enough: QuPanel starts **Locked**, and changes nothing on the mixer until you unlock it.
+
+1. Connect, leave it locked, and compare the window with the mixer: the channels, groups and mixes it shows, the fader positions, and the meters on the **Meters** page with a signal on one channel at a time.
+2. Press **Log**, wait ten seconds, and press it again. It writes a text file with the mixer's settings and meters, without your channel names or network addresses, and shows you where it is.
+3. [Open an issue](https://github.com/chrispurusha/QuPanel/issues/new/choose) with the model, its firmware, what was right and what was not, and the file if you are happy to share it.
+
+A Qu-24 with other firmware is worth a report too.
+
+### Do you use Windows or Linux?
+
+Those versions are new and have only been tried on two test machines, with a mixer in software. A report that it works is as useful as one that it does not. Please [open an issue](https://github.com/chrispurusha/QuPanel/issues/new/choose) with your system and its version, your DAW if you used the plug-in, and the mixer's model: does it start, find the mixer, and show it as it is?
+
+## Building
+
+See [Docs/build.md](Docs/build.md). It is built on a Mac, with [SynthLib](https://github.com/chrispurusha/SynthLib) checked out beside this folder, and the VST3 SDK for the VST3.
 
 ## Support
 
