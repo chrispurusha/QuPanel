@@ -5,7 +5,13 @@
 A native panel for the Allen & Heath Qu mixers (Qu-16, Qu-24, Qu-32, Qu-Pac and Qu-SB), over the network.
 It is an application for Mac, Windows and Linux, and an effect plug-in (VST3, and Audio Unit on the Mac) that opens the same window from a track.
 
-> **Early, and it moves a real mixer.** Unlocked, it works live faders, mutes, preamps and 48V. It has been tried on one mixer, a Qu-24 with firmware 1.99, and only a fader, a pan and an EQ gain have been changed there. The other four models are worked out from Allen & Heath's published document and have **never been tried on the real thing**. Try it first with the speakers and the amplifiers off, never during a show.
+> **This is an early beta, and it controls your actual mixer.**
+>
+> - QuPanel starts **Locked**, and changes nothing until you unlock it. Once unlocked, a fader, mute or preamp gain you move in the window moves on the mixer straight away. Only 48V, an input's source, Flat and scenes ask first.
+> - It has been used with one real mixer, a Qu-24 with firmware 1.99. There only a fader, a pan and an EQ gain have been changed; everything else was tested against a mixer simulated in software.
+> - The Qu-16, Qu-32, Qu-Pac and Qu-SB are supported from Allen & Heath's published document, but **nobody has tried them yet**.
+>
+> Please try it first with your amplifiers and speakers switched off, and never for the first time during a show.
 
 **The easiest way to install it is with [ChrisPurushaInstaller](https://github.com/chrispurusha/ChrisPurushaInstaller)**, which also keeps it up to date and can remove it.
 Or download it from the [releases page](https://github.com/chrispurusha/QuPanel/releases) and follow the "Read Me First.txt" inside:
@@ -71,6 +77,10 @@ More: [design](Docs/design.md), [todo](Docs/todo.md), notes on each file in `Doc
 | The Mac plug-ins | Only in test hosts |
 
 If a mixer sends another number of meters than expected, QuPanel shows none and says so.
+
+## Support
+
+If this is useful to you, you can [buy me a coffee](https://www.buymeacoffee.com/chrispurusha).
 
 ## Licence
 
