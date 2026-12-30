@@ -26,12 +26,12 @@
 #include <stdio.h>
 #include <time.h>
 
-FILE * qu_file_open(const char * path, const char * mode);              // "r" or "w", never with other line ends
-bool qu_file_settle(FILE * f);                                          // onto the disk, not only on its way
-bool qu_file_move(const char * from, const char * to);                  // over what is there
+FILE * qu_file_open(const char * path, const char * mode);                                         // "r" or "w", never with other line ends
+bool qu_file_settle(FILE * f);                                                                     // onto the disk, not only on its way
+bool qu_file_move(const char * from, const char * to);                                             // over what is there
 void qu_file_remove(const char * path);
-bool qu_file_when(const char * path, time_t * when);                    // false: there is none
-bool qu_folder_make(const char * path);                                 // and those above it; true if it is there
-void qu_folder_each(const char * path, bool ( *each )(void * user, const char * name), void * user);     // until each says false
+bool qu_file_when(const char * path, time_t * when);                                               // false: there is none
+bool qu_folder_make(const char * path);                                                            // and those above it; true if it is there
+void qu_folder_each(const char * path, bool (*each)(void * user, const char * name), void * user); // until each says false
 
 #endif

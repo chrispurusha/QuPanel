@@ -103,7 +103,7 @@ static double desktop_scale(void) {
 static void place_view(int width, int height) {
     int w = (int)(height * (QU_WINDOW_W / QU_WINDOW_H));
 
-    w = (w < width) ? w : width;
+    w      = (w < width) ? w : width;
 
     int h = (int)(w * (QU_WINDOW_H / QU_WINDOW_W));
 
@@ -151,16 +151,16 @@ static void name_window(Atom deleteWindow) {
 
 static bool open_window(Atom deleteWindow, void * ui) {
     int    screen = DefaultScreen(gDisplay);
-    double wide   = DisplayWidth(gDisplay, screen) * 0.95, high = DisplayHeight(gDisplay, screen) * 0.88;
+    double wide = DisplayWidth(gDisplay, screen) * 0.95, high = DisplayHeight(gDisplay, screen) * 0.88;
     double most   = (wide < (high * QU_WINDOW_W / QU_WINDOW_H)) ? wide : (high * QU_WINDOW_W / QU_WINDOW_H);
     double w      = (double)prefs_get_int(PREF_WIDTH, (long)QU_WINDOW_W);
 
     // As it was left, or as large as the screen has room for
-    gScale = desktop_scale();
+    gScale  = desktop_scale();
     qu_linux_scale(gScale);
-    w      = ((w >= (QU_WINDOW_W * 0.5)) ? w : (QU_WINDOW_W * 0.5)) * gScale;
-    w      = (w < most) ? w : most;
-    gWidth = (int)w;
+    w       = ((w >= (QU_WINDOW_W * 0.5)) ? w : (QU_WINDOW_W * 0.5)) * gScale;
+    w       = (w < most) ? w : most;
+    gWidth  = (int)w;
 
     int    h      = (int)(w * QU_WINDOW_H / QU_WINDOW_W);
 

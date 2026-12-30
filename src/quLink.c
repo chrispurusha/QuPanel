@@ -738,7 +738,7 @@ static int wait_for(tQuLink * link, int socket, short events, double seconds) {
 
     while (!interrupted(link)) {
         tQuPoll fds[2] = {{link->wake[0], POLLIN, 0}, {socket, events, 0}};
-        double        left   = until - now();
+        double  left   = until - now();
 
         if (left <= 0.0) {
             return 0;
@@ -764,7 +764,7 @@ static int wait_for(tQuLink * link, int socket, short events, double seconds) {
 }
 
 static int call(tQuLink * link, const struct sockaddr * to, socklen_t length, double seconds, bool * answered) {
-    int s = qu_net_open();
+    int s     = qu_net_open();
 
     *answered = false;
 

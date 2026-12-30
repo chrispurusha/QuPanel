@@ -179,8 +179,8 @@ bool qu_net_wake_open(int wake[2]) {
         return false;
     }
 
-    if ((bind((SOCKET)s, (struct sockaddr *)&at, sizeof(at)) != 0) || (getsockname((SOCKET)s, (struct sockaddr *)&at, &length) != 0)
-        || (connect((SOCKET)s, (struct sockaddr *)&at, sizeof(at)) != 0)) {
+    if (  (bind((SOCKET)s, (struct sockaddr *)&at, sizeof(at)) != 0) || (getsockname((SOCKET)s, (struct sockaddr *)&at, &length) != 0)
+       || (connect((SOCKET)s, (struct sockaddr *)&at, sizeof(at)) != 0)) {
         qu_net_close(s);
         return false;
     }

@@ -3,6 +3,7 @@
 - The Qu-16, Qu-32, Qu-Pac and Qu-SB on the real thing: channels, FX sends, groups, matrix, and the order and number of meters
 - A restore on the real mixer: does it take some 360 settings a second?
 - Restoring the FX units' own settings, once those numbers are understood
+- Windows and Linux with a real mixer, on ordinary PCs, and the plug-in in DAWs there; the Intel Linux window has not been seen
 - The plug-in in a real host, and resizing it there
 - Check the assumed curves on the mixer: high-pass slope, shelves, compressor ratio
 - A second caller on the real mixer: refused or hung up on?

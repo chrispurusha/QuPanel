@@ -16,7 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Notes: Docs/code-notes/quPlatform.md - "// notes §k" refers there.
+// Notes: Docs/code-notes/quNet.md - "// notes §k" refers there.
 
 
 #include <string.h>
@@ -80,7 +80,7 @@ static bool make_one(const char * path) {
     return (CreateDirectoryW(wide(path, name), NULL) != 0) || (GetLastError() == ERROR_ALREADY_EXISTS);
 }
 
-void qu_folder_each(const char * path, bool ( *each )(void * user, const char * name), void * user) {
+void qu_folder_each(const char * path, bool (*each)(void * user, const char * name), void * user) {
     char             all[PATH_BYTES], name[PATH_BYTES];
     wchar_t          pattern[PATH_BYTES];
     WIN32_FIND_DATAW found;
@@ -136,7 +136,7 @@ static bool make_one(const char * path) {
     return (mkdir(path, 0755) == 0) || (errno == EEXIST);
 }
 
-void qu_folder_each(const char * path, bool ( *each )(void * user, const char * name), void * user) {
+void qu_folder_each(const char * path, bool (*each)(void * user, const char * name), void * user) {
     DIR *           dir = opendir(path);
     struct dirent * one;
 

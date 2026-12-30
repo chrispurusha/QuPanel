@@ -24,6 +24,7 @@
 #include <stdbool.h>
 
 #if defined (__APPLE__)
+
 // The Mac has its own alerts and menus
 static inline void qu_sheet_draw(void) {
 }
@@ -44,10 +45,10 @@ static inline void qu_sheet_forget(const void * ui) {
     (void)ui;
 }
 #else
-void qu_sheet_draw(void);               // over everything, last
-bool qu_sheet_press(double x, double y);        // true: a sheet is open here, and nothing under it is pressed
+void qu_sheet_draw(void);                // over everything, last
+bool qu_sheet_press(double x, double y); // true: a sheet is open here, and nothing under it is pressed
 bool qu_sheet_key(int key, unsigned int codepoint);
-void qu_sheet_forget(const void * ui);  // its window goes
+void qu_sheet_forget(const void * ui);   // its window goes
 #endif
 
 #endif

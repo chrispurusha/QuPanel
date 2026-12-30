@@ -48,11 +48,11 @@ typedef struct pollfd tQuPoll;
 #endif
 
 // Errors are errno's numbers everywhere. A socket is an int everywhere: notes §1
-bool qu_net_start(void);                    // before any other; as often as wanted
-int qu_net_open(void);                      // TCP, never waits, never raises a signal; -1 none
-void qu_net_set_up(int socket);             // the same for one that came by accept()
-int qu_net_connect(int socket, const struct sockaddr * to, socklen_t length);   // 0, EINPROGRESS or what went wrong
-int qu_net_failure(int socket);             // how a connect that was in progress ended, 0 well
+bool qu_net_start(void);                                                      // before any other; as often as wanted
+int qu_net_open(void);                                                        // TCP, never waits, never raises a signal; -1 none
+void qu_net_set_up(int socket);                                               // the same for one that came by accept()
+int qu_net_connect(int socket, const struct sockaddr * to, socklen_t length); // 0, EINPROGRESS or what went wrong
+int qu_net_failure(int socket);                                               // how a connect that was in progress ended, 0 well
 bool qu_net_listen(int socket, const struct sockaddr_in * at, int waiting);
 int qu_net_accept(int socket);
 ssize_t qu_net_send(int socket, const void * bytes, size_t length);

@@ -32,8 +32,8 @@
 #include "quFiles.h"
 #include "quPlatform.h"
 
-#define APP_NAME      "QuPanel"
-#define PATH_WIDE     (1200)
+#define APP_NAME     "QuPanel"
+#define PATH_WIDE    (1200)
 
 static void wide(const char * s, wchar_t * out, int length) {
     if (MultiByteToWideChar(CP_UTF8, 0, s, -1, out, length) == 0) {
@@ -43,11 +43,11 @@ static void wide(const char * s, wchar_t * out, int length) {
 
 // One of the account's own folders, and ours within it, made if need be
 static bool folder_in(int which, const char * within, char * out, size_t length) {
-    wchar_t base[MAX_PATH];
-    char    narrow[MAX_PATH * 3];
+    wchar_t      base[MAX_PATH];
+    char         narrow[MAX_PATH * 3];
 
-    if ((SHGetFolderPathW(NULL, which | CSIDL_FLAG_CREATE, NULL, SHGFP_TYPE_CURRENT, base) != S_OK)
-        || (WideCharToMultiByte(CP_UTF8, 0, base, -1, narrow, sizeof(narrow), NULL, NULL) == 0)) {
+    if (  (SHGetFolderPathW(NULL, which | CSIDL_FLAG_CREATE, NULL, SHGFP_TYPE_CURRENT, base) != S_OK)
+       || (WideCharToMultiByte(CP_UTF8, 0, base, -1, narrow, sizeof(narrow), NULL, NULL) == 0)) {
         return false;
     }
 #if defined (QU_TEST)
@@ -99,13 +99,14 @@ void qu_show_file(const char * path) {
 
 // GetVersionEx() says 8 to a program that does not name each one since
 const char * qu_system(void) {
-    static char       text[64];
-    LONG              (WINAPI * ask)(OSVERSIONINFOW * about) = NULL;
-    OSVERSIONINFOW    v                                      = {.dwOSVersionInfoSize = sizeof(v)};
-    HMODULE           nt                                     = GetModuleHandleW(L"ntdll.dll");
+    static char    text[64];
+
+    LONG(WINAPI * ask)(OSVERSIONINFOW * about) = NULL;
+    OSVERSIONINFOW v  = {.dwOSVersionInfoSize = sizeof(v)};
+    HMODULE        nt = GetModuleHandleW(L"ntdll.dll");
 
     if (nt != NULL) {
-        ask = (LONG (WINAPI *)(OSVERSIONINFOW *))(void *)GetProcAddress(nt, "RtlGetVersion");
+        ask = (LONG(WINAPI *)(OSVERSIONINFOW *))(void *) GetProcAddress(nt, "RtlGetVersion");
     }
 
     if ((ask == NULL) || (ask(&v) != 0)) {
@@ -149,11 +150,11 @@ void qu_screen(void * view, double * width, double * height) {
 
 // Since Windows 10 1607, so looked up
 double qu_screen_scale(void * view) {
-    UINT    (WINAPI * ask)(HWND window) = NULL;
-    HMODULE user                        = GetModuleHandleW(L"user32.dll");
+    UINT(WINAPI * ask)(HWND window) = NULL;
+    HMODULE user = GetModuleHandleW(L"user32.dll");
 
     if (user != NULL) {
-        ask = (UINT (WINAPI *)(HWND))(void *)GetProcAddress(user, "GetDpiForWindow");
+        ask = (UINT(WINAPI *)(HWND))(void *) GetProcAddress(user, "GetDpiForWindow");
     }
     return ((ask != NULL) && (view != NULL)) ? (ask((HWND)view) / 96.0) : 1.0;
 }

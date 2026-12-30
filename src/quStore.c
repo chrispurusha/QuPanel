@@ -127,7 +127,8 @@ bool qu_store_read(tQuModel * model, const char * path) {
     }
 
     if (fgets(line, sizeof(line), f) != NULL) {
-        good = strcmp(line, FIRST_LINE "\n") == 0;
+        line[strcspn(line, "\r\n")] = '\0';     // saved again in Notepad, it has both
+        good                        = strcmp(line, FIRST_LINE) == 0;
     }
 
     while (good && !ended && (fgets(line, sizeof(line), f) != NULL)) {

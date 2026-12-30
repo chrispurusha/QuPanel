@@ -576,6 +576,7 @@ static void test_store(const char * file) {
     }
 
     CHECK(reads_as(path, "QuPanel settings 1\nset 20 17 00 98\nend\n"));
+    CHECK(reads_as(path, "QuPanel settings 1\r\nset 20 17 00 98\r\nend\r\n"));
     CHECK(!reads_as(path, "QuPanel settings 1\nset 20 17 00 98\n"));          // cut short
     CHECK(!reads_as(path, "QuPanel settings 1\nset 20 17 00 128\nend\n"));
     CHECK(!reads_as(path, "QuPanel settings 1\nset 80 17 00 1\nend\n"));

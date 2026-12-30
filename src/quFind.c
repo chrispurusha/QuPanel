@@ -27,13 +27,13 @@
 #include "quNet.h"
 #include "quProtocol.h"
 
-#define AT_ONCE       (64)          // an application may have 256 files open
-#define CONNECT_MS    (400)
-#define LISTEN_MS     (900)
-#define GOODBYE_MS    (400)
-#define HOSTS_MAX     (1024)
-#define NETWORKS_MAX  (32)
-#define SENSING       (0xFE)
+#define AT_ONCE         (64)        // an application may have 256 files open
+#define CONNECT_MS      (400)
+#define LISTEN_MS       (900)
+#define GOODBYE_MS      (400)
+#define HOSTS_MAX       (1024)
+#define NETWORKS_MAX    (32)
+#define SENSING         (0xFE)
 
 static int milliseconds(void) {
     struct timespec t;
@@ -43,8 +43,8 @@ static int milliseconds(void) {
 }
 
 static int open_to(uint32_t address, int port) {
-    struct sockaddr_in to = {.sin_family = AF_INET, .sin_port = htons((uint16_t)port), .sin_addr.s_addr = address};
-    int                s = qu_net_open();
+    struct sockaddr_in to    = {.sin_family = AF_INET, .sin_port = htons((uint16_t)port), .sin_addr.s_addr = address};
+    int                s     = qu_net_open();
 
     if (s < 0) {
         return -1;

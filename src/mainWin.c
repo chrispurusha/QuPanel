@@ -84,7 +84,7 @@ static bool resize_window(void * ui, double width, double height) {
     ShowWindow(hwnd, SW_RESTORE);           // one that fills the screen has no size of its own
 
     SIZE        extra = frame_extra(hwnd);
-    int         w     = (int)(width * scale) + extra.cx, h = (int)(height * scale) + extra.cy;
+    int         w = (int)(width * scale) + extra.cx, h = (int)(height * scale) + extra.cy;
 
     GetWindowRect(hwnd, &now);
     GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &about);
@@ -273,7 +273,7 @@ static HMENU build_menu(void) {
 
 static HWND open_window(HINSTANCE instance) {
     WNDCLASSEXW wc    = {
-        .cbSize        = sizeof(wc), .lpfnWndProc = window_proc, .hInstance = instance, .hCursor = LoadCursorW(NULL, (LPCWSTR)IDC_ARROW), .hIcon = LoadIconW(instance, L"APP_ICON"),
+        .cbSize        = sizeof(wc),                          .lpfnWndProc   = window_proc, .hInstance = instance, .hCursor = LoadCursorW(NULL, (LPCWSTR)IDC_ARROW), .hIcon = LoadIconW(instance, L"APP_ICON"),
         .hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH), .lpszClassName = APP_WIDE
     };
     DWORD       style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
@@ -323,7 +323,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, in
     }
     SetWindowLongPtrW(view, GWL_STYLE, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN);
     SetParent(view, window);
-    gView       = view;
+    gView     = view;
     place_view(window);
     qu_zoom_with(window_view, resize_window);
     ShowWindow(window, show);

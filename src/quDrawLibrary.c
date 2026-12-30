@@ -76,7 +76,7 @@ static int newest_first(const void * a, const void * b) {
 static bool take_file(void * user, const char * found) {
     size_t  length = strlen(found), end = strlen(SUFFIX);
     char    path[FOLDER_BYTES + 128];
-    tFile * file   = &gFiles[gFileCount];
+    tFile * file = &gFiles[gFileCount];
 
     (void)user;
 
@@ -106,7 +106,6 @@ static void scan(void) {
 // Beyond a slash and a colon, what Windows keeps for itself
 static bool may_be_in_a_name(unsigned char c) {
 #if defined (_WIN32)
-
     if (strchr("\\*?\"<>|", c) != NULL) {
         return false;
     }

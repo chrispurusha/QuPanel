@@ -32,19 +32,19 @@
 #include "synthlibGlobals.h"
 #include "utilsGraphics.h"
 
-#define LINES_MAX      (120)
-#define LINE_H         (16.0)
-#define TITLE_H        (16.0)
-#define EDGE           (20.0)
-#define NARROW         (520.0)
-#define WIDE           (1040.0)
-#define BUTTON_W       (150.0)
-#define BUTTON_H       (28.0)
-#define FIELD_H        (28.0)
-#define KEY_ESCAPE     (256)            // GLFW's numbers
-#define KEY_RETURN     (257)
-#define KEY_BACK       (259)
-#define KEY_ENTER      (335)
+#define LINES_MAX     (120)
+#define LINE_H        (16.0)
+#define TITLE_H       (16.0)
+#define EDGE          (20.0)
+#define NARROW        (520.0)
+#define WIDE          (1040.0)
+#define BUTTON_W      (150.0)
+#define BUTTON_H      (28.0)
+#define FIELD_H       (28.0)
+#define KEY_ESCAPE    (256)             // GLFW's numbers
+#define KEY_RETURN    (257)
+#define KEY_BACK      (259)
+#define KEY_ENTER     (335)
 
 typedef enum {
     eSheetNone = 0,
@@ -59,27 +59,27 @@ typedef struct {
 } tLine;
 
 static struct {
-    tSheetKind   kind;
-    tQuUi *      ui;                    // the window it is in
-    char         title[200];
-    char         message[8000];
-    char         button[40];
-    char         text[128];
-    bool         fresh;                 // the text is as it came: the first letter typed replaces it
-    void         (*done)(int what);
-    void         (*doneText)(int what, const char * text);
-    int          what;
-    double       roomW, roomH;          // the screen's, in pixels
-    tLine        lines[LINES_MAX];
-    int          lineCount;             // 0 until it is drawn, as that needs the font
-    double       x, y, w, h;
-} gSheet;
+    tSheetKind kind;
+    tQuUi *    ui;                      // the window it is in
+    char       title[200];
+    char       message[8000];
+    char       button[40];
+    char       text[128];
+    bool       fresh;                   // the text is as it came: the first letter typed replaces it
+    void       (*done)(int what);
+    void       (*doneText)(int what, const char * text);
+    int        what;
+    double     roomW, roomH;            // the screen's, in pixels
+    tLine      lines[LINES_MAX];
+    int        lineCount;               // 0 until it is drawn, as that needs the font
+    double     x, y, w, h;
+}                gSheet;
 
 static const int kPercents[] = {50, 60, 75, 90, 100, 110, 125, 150, 175, 200};
 #define PERCENTS    ((int)(sizeof(kPercents) / sizeof(kPercents[0])))
 
 static void * (*gViewOf)(void * ui);
-static bool (*gResize)(void * ui, double width, double height);
+static bool      (*gResize)(void * ui, double width, double height);
 
 // ---- Opening -------------------------------------------------------------------------------------------------------
 
@@ -96,14 +96,14 @@ static bool open_sheet(tSheetKind kind, const char * title, const char * message
     return true;
 }
 
-void qu_ask(const char * title, const char * message, const char * button, void ( *done )(int what), int what) {
+void qu_ask(const char * title, const char * message, const char * button, void (*done)(int what), int what) {
     if (open_sheet(eSheetAsks, title, message, button)) {
         gSheet.done = done;
         gSheet.what = what;
     }
 }
 
-void qu_ask_text(const char * title, const char * message, const char * now, void ( *done )(int what, const char * text), int what) {
+void qu_ask_text(const char * title, const char * message, const char * now, void (*done)(int what, const char * text), int what) {
     if (open_sheet(eSheetText, title, message, "OK")) {
         snprintf(gSheet.text, sizeof(gSheet.text), "%s", now);
         gSheet.fresh    = true;
@@ -128,7 +128,7 @@ static bool here(void) {
 
 // ---- Zoom: notes §1 ------------------------------------------------------------------------------------------------
 
-void qu_zoom_with(void * ( *viewOf )(void * ui), bool ( *resize )(void * ui, double width, double height)) {
+void qu_zoom_with(void * ( *viewOf)(void * ui), bool (*resize)(void * ui, double width, double height)) {
     gViewOf = viewOf;
     gResize = resize;
 }
@@ -175,10 +175,10 @@ static void add_line(int start, int length) {
 }
 
 static void break_lines(double room) {
-    const char * s     = gSheet.message;
+    const char * s = gSheet.message;
     int          start = 0, end = 0;        // the line so far
 
-    for (int at = 0; ; ) {
+    for (int at = 0; ;) {
         int word = (int)strcspn(s + at, " \n");
 
         if ((end > start) && ((((at + word) - start) > 390) || (width_of(s + start, (at + word) - start) > room))) {
@@ -298,12 +298,12 @@ void qu_sheet_draw(void) {
 
 // Closed first: what is done next may ask something else
 static void answer(bool agreed) {
-    void         (*done)(int what)                           = gSheet.done;
-    void         (*doneText)(int what, const char * text)    = gSheet.doneText;
-    int          what                                        = gSheet.what;
+    void         (*done)(int what) = gSheet.done;
+    void         (*doneText)(int what, const char * text) = gSheet.doneText;
+    int          what   = gSheet.what;
     char         text[sizeof(gSheet.text)];
-    const char * from                                        = gSheet.text + strspn(gSheet.text, " ");
-    size_t       length                                      = strlen(from);
+    const char * from   = gSheet.text + strspn(gSheet.text, " ");
+    size_t       length = strlen(from);
 
     while ((length > 0) && (from[length - 1] == ' ')) {
         length--;

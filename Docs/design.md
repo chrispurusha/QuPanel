@@ -2,7 +2,7 @@
 
 ## What it is
 
-The Qu's published MIDI protocol over TCP (port 51325) carries almost everything a remote panel needs. QuPanel is that protocol, a model of the mixer, and a window. Everything is C but the Mac's own dialogs, menus and window.
+The Qu's published MIDI protocol over TCP (port 51325) carries almost everything a remote panel needs. QuPanel is that protocol, a model of the mixer, and a window. Everything is C but the Mac's own dialogs, menus and window. Windows and Linux compile the same files, drawn by SynthLib's OpenGL backend.
 
 | Files | |
 |---|---|
@@ -14,7 +14,11 @@ The Qu's published MIDI protocol over TCP (port 51325) carries almost everything
 | `quLink` | The connection, on a thread of its own, and its sharing between programs |
 | `quApp` | The process's one connection and what is remembered |
 | `quDraw`, `quDrawChannel`, `quDrawPages` | The window |
-| `quMac.m`, `main.m` | Dialogs, menus, the application |
+| `quNet.c`, `quFiles.c` | Sockets and files, where the systems differ |
+| `quMac.m`, `main.m` | The Mac: dialogs, menus, the application |
+| `quSheet.c` | Windows and Linux: questions, text entry, help and zoom, drawn in the panel |
+| `quWin.c`, `mainWin.c` | Windows: folders, menus, the application |
+| `platform/linux/quLinux.c`, `mainLinux.c` | The same for Linux |
 | `plugin/quPlugin.c` | The plug-in |
 | `test/quPretend` | A mixer in software: replays a state with the messages of a real Qu-24 and values of no one's, or makes one up for any model; takes edits, sends meters |
 
@@ -28,7 +32,7 @@ The same connection moves faders, phantom power and scenes, and needs no passwor
 4. Edits not yet sent when a connection is lost are dropped, never sent later.
 5. A drag moves from where the fader is; it never jumps to the pointer. A drag whose release was lost ends by itself.
 6. 48V, an input's source, Flat and scene recall ask, with Cancel on the Return key.
-7. A test build edits only a mixer on this Mac.
+7. A test build edits only a mixer on this computer.
 
 ## The five models
 Channel, setting and send numbers mean the same on all; what differs is how many there are, and where each meter is. One table in `quModel.c` holds that, chosen by the number in the mixer's greeting, and everything else asks it. A model not in the table is shown as a Qu-24 and says "unknown model". See `code-notes/quModel.md` §3.
