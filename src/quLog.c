@@ -25,6 +25,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "quFiles.h"
 #include "quLog.h"
 #include "quModel.h"
 
@@ -59,7 +60,7 @@ static void close_file(void) {
 bool qu_log_start(const char * path, const char * about) {
     pthread_mutex_lock(&gMutex);
     close_file();
-    gFile     = fopen(path, "w");
+    gFile     = qu_file_open(path, "w");
     gStarted  = seconds();
     gMetersAt = 0.0;
 

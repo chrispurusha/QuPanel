@@ -28,6 +28,7 @@
 #include "quDrawParts.h"
 #include "quLog.h"
 #include "quPlatform.h"
+#include "quSheet.h"
 #include "synthlibDefs.h"
 #include "utilsGraphics.h"
 
@@ -529,8 +530,10 @@ static void draw_right(void) {
     }
 }
 
+static double gPadding = 20.0;       // in the buttons at the top: less where the letters are wider than the Mac's
+
 static double top_button(double x, int kind, int row, tRgb colour, const char * label) {
-    double w = get_text_width(label, QU_TEXT, eNoCache) + 20.0;
+    double w = get_text_width(label, QU_TEXT, eNoCache) + gPadding;
 
     qu_button(x, 8.0, w, 24.0, kind, row, colour, label);
     return x + w + 6.0;
@@ -568,7 +571,11 @@ static void draw_top(void) {
     snprintf(line, sizeof(line), "Zoom: %d%%", qu_zoom(gUi));
     x = top_button(x, eHitZoom, 0, gQuOff, line);
     x = top_button(x, eHitLog, 0, qu_log_on() ? gQuAmber : gQuOff, "Log");
-    (void)top_button(x, eHitHelp, 0, gQuOff, "Help");
+    x = top_button(x, eHitHelp, 0, gQuOff, "Help");
+
+    if (((x - 6.0) > QU_WINDOW_W) && (gPadding > 8.0)) {
+        gPadding -= 1.0;
+    }
 }
 
 // ---- What a thing under the pointer does ---------------------------------------------------------------------------
@@ -674,7 +681,7 @@ static const char * hint_for(const tSimpleHit * hit, char * line, size_t length)
 
         case eHitTab:         return "Which part of the chosen channel is shown";
 
-        case eHitPage:        return (hit->row == ePageMixer) ? "Faders and processing" : ((hit->row == ePageScenes) ? "Recall a scene stored in the mixer" : ((hit->row == ePageMeters) ? "Every meter at once" : ((hit->row == ePageLibrary) ? "Settings saved on this Mac: compare them with the mixer, or put them back" : "What your DAW can move on the mixer")));
+        case eHitPage:        return (hit->row == ePageMixer) ? "Faders and processing" : ((hit->row == ePageScenes) ? "Recall a scene stored in the mixer" : ((hit->row == ePageMeters) ? "Every meter at once" : ((hit->row == ePageLibrary) ? "Settings saved on " QU_THIS ": compare them with the mixer, or put them back" : "What your DAW can move on the mixer")));
 
         case eHitScene:       return "Choose this scene. Nothing happens until Recall";
 
@@ -691,7 +698,7 @@ static const char * hint_for(const tSimpleHit * hit, char * line, size_t length)
 
         case eHitConnect:     return qu_app_connected_wanted() ? "Hang up. The mixer has one such connection, so another program or computer can then use it" : "Call the mixer again";
 
-        case eHitLock:        return qu_link_locked(qu_link()) ? "Locked: nothing here moves the mixer. Press to allow changes" : "Changes here move the mixer. Press to lock, for every QuPanel window on this Mac";
+        case eHitLock:        return qu_link_locked(qu_link()) ? "Locked: nothing here moves the mixer. Press to allow changes" : "Changes here move the mixer. Press to lock, for every QuPanel window on " QU_THIS;
 
         case eHitFind:        return "Look for a Qu mixer on this network, and use the one found";
 
@@ -786,10 +793,12 @@ static void draw_frame(void * user, int pixelWidth, int pixelHeight) {
     draw_right();
     draw_top();
     draw_hint();
+    gUi->pixelWidth = pixelWidth;
 
     if ((gUi->learning >= 0) && (qu_seconds() >= gUi->noteUntil)) {
         qu_automation_learning_draw();
     }
+    qu_sheet_draw();
     simple_window_end();
 }
 
@@ -1052,6 +1061,10 @@ static bool press_hit(const tSimpleHit * hit, double x, double y) {
 
 static bool draw_press(void * user, double x, double y) {
     gUi            = user;
+
+    if (qu_sheet_press(x, y)) {
+        return false;
+    }
     end_drag();
     gUi->chosen    = -1;
     gUi->typing.on = false;
@@ -1149,6 +1162,10 @@ static bool draw_key(void * user, int key, unsigned int codepoint, bool isRepeat
     gUi = user;
     (void)isRepeat;
 
+    if (qu_sheet_key(key, codepoint)) {
+        return true;
+    }
+
     if (gUi->chosen < 0) {
         return false;
     }
@@ -1217,6 +1234,7 @@ void qu_window_automates(void * ui, tQuAutomation * automation) {
 
 void qu_window_free(void * ui) {
     gUi = (gUi == ui) ? NULL : gUi;
+    qu_sheet_forget(ui);
 
     if (ui != NULL) {
         free(((tQuUi *)ui)->saved);

@@ -134,6 +134,7 @@ typedef struct {
     tTyping         typing;
     char            note[160];          // why something was refused
     double          noteUntil;
+    int             pixelWidth;         // of the last frame
     tSynthLibMeter  meters[QU_CHANNELS][2];
 
     // the library

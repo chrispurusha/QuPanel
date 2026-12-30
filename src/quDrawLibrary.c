@@ -18,16 +18,14 @@
  */
 // Notes: Docs/code-notes/quDrawLibrary.md - "// notes §k" refers there.
 
-#include <dirent.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <time.h>
-#include <unistd.h>
 
 #include "quDrawParts.h"
+#include "quFiles.h"
 #include "quPlatform.h"
 #include "quRestore.h"
 
@@ -75,35 +73,45 @@ static int newest_first(const void * a, const void * b) {
     return (one->when != other->when) ? ((one->when < other->when) ? 1 : -1) : strcmp(other->name, one->name);
 }
 
+static bool take_file(void * user, const char * found) {
+    size_t  length = strlen(found), end = strlen(SUFFIX);
+    char    path[FOLDER_BYTES + 128];
+    tFile * file   = &gFiles[gFileCount];
+
+    (void)user;
+
+    if ((found[0] == '.') || (length <= end) || ((length - end) >= QU_KEPT_BYTES) || (strcmp(found + length - end, SUFFIX) != 0)) {
+        return true;
+    }
+    snprintf(file->name, sizeof(file->name), "%.*s", (int)(length - end), found);
+
+    if (path_of(file->name, path, sizeof(path)) && qu_file_when(path, &file->when)) {
+        gFileCount++;
+    }
+    return gFileCount < FILES_MAX;
+}
+
 static void scan(void) {
-    char            folder[FOLDER_BYTES], path[FOLDER_BYTES + 128];
-    struct dirent * each;
-    struct stat     about;
-    DIR *           dir = qu_library_folder(folder, sizeof(folder)) ? opendir(folder) : NULL;
+    char folder[FOLDER_BYTES];
 
     gFileCount = 0;
     gScanned   = qu_seconds();
 
-    while ((dir != NULL) && (gFileCount < FILES_MAX) && ((each = readdir(dir)) != NULL)) {
-        size_t  length = strlen(each->d_name), end = strlen(SUFFIX);
-
-        if ((each->d_name[0] == '.') || (length <= end) || ((length - end) >= QU_KEPT_BYTES) || (strcmp(each->d_name + length - end, SUFFIX) != 0)) {
-            continue;
-        }
-        tFile * file = &gFiles[gFileCount];
-
-        snprintf(file->name, sizeof(file->name), "%.*s", (int)(length - end), each->d_name);
-
-        if (path_of(file->name, path, sizeof(path)) && (stat(path, &about) == 0)) {
-            file->when = about.st_mtime;
-            gFileCount++;
-        }
-    }
-
-    if (dir != NULL) {
-        closedir(dir);
+    if (qu_library_folder(folder, sizeof(folder))) {
+        qu_folder_each(folder, take_file, NULL);
     }
     qsort(gFiles, (size_t)gFileCount, sizeof(gFiles[0]), newest_first);
+}
+
+// Beyond a slash and a colon, what Windows keeps for itself
+static bool may_be_in_a_name(unsigned char c) {
+#if defined (_WIN32)
+
+    if (strchr("\\*?\"<>|", c) != NULL) {
+        return false;
+    }
+#endif
+    return (c >= 0x20) && (c != '/') && (c != ':') && (c != 0x7F);
 }
 
 // What a file may be called, and what can be drawn
@@ -118,7 +126,7 @@ static void tidy(const char * given, char out[QU_KEPT_BYTES]) {
         unsigned char c = (unsigned char)*given;
 
         if (c < 0x80) {
-            out[n++] = ((c < 0x20) || (c == '/') || (c == ':') || (c == 0x7F)) ? '-' : (char)c;
+            out[n++] = may_be_in_a_name(c) ? (char)c : '-';
         } else if (c >= 0xC0) {
             out[n++] = '_';                     // once for each letter that cannot be drawn
         }
@@ -131,9 +139,10 @@ static void tidy(const char * given, char out[QU_KEPT_BYTES]) {
 }
 
 static bool there_is(const char * name) {
-    char path[FOLDER_BYTES + 128];
+    char   path[FOLDER_BYTES + 128];
+    time_t when;
 
-    return path_of(name, path, sizeof(path)) && (access(path, F_OK) == 0);
+    return path_of(name, path, sizeof(path)) && qu_file_when(path, &when);
 }
 
 // Never over another
@@ -167,10 +176,10 @@ static void choose(tQuUi * ui, const char * name) {
 
 // The file chosen, read when it is first wanted and when it has changed
 static bool chosen_is_read(void) {
-    char        path[FOLDER_BYTES + 128];
-    struct stat about;
+    char   path[FOLDER_BYTES + 128];
+    time_t when;
 
-    if ((gUi->kept[0] == '\0') || !path_of(gUi->kept, path, sizeof(path)) || (stat(path, &about) != 0)) {
+    if ((gUi->kept[0] == '\0') || !path_of(gUi->kept, path, sizeof(path)) || !qu_file_when(path, &when)) {
         gUi->kept[0] = '\0';
         return false;
     }
@@ -179,9 +188,9 @@ static bool chosen_is_read(void) {
         gUi->saved = malloc(sizeof(*gUi->saved));
     }
 
-    if ((gUi->saved != NULL) && (!gUi->keptRead || (about.st_mtime != gUi->keptWhen))) {
+    if ((gUi->saved != NULL) && (!gUi->keptRead || (when != gUi->keptWhen))) {
         gUi->keptGood = qu_store_read(gUi->saved, path);
-        gUi->keptWhen = about.st_mtime;
+        gUi->keptWhen = when;
         gUi->keptRead = true;
     }
     return (gUi->saved != NULL) && gUi->keptGood;
@@ -229,7 +238,7 @@ void qu_library_save(void) {
         return;
     }
     dated("Mixer", name);
-    qu_ask_text("Save the mixer's settings", "Everything the mixer has said of itself as it is now, in a file on this Mac. The mixer is only read. Its stored scenes are not part of it.", name, save_named, 0);
+    qu_ask_text("Save the mixer's settings", "Everything the mixer has said of itself as it is now, in a file on " QU_THIS ". The mixer is only read. Its stored scenes are not part of it.", name, save_named, 0);
 }
 
 static void renamed(int what, const char * given) {
@@ -243,7 +252,7 @@ static void renamed(int what, const char * given) {
     }
     free_name(name);
 
-    if (!path_of(gTarget, from, sizeof(from)) || !path_of(name, to, sizeof(to)) || (rename(from, to) != 0)) {
+    if (!path_of(gTarget, from, sizeof(from)) || !path_of(name, to, sizeof(to)) || !qu_file_move(from, to)) {
         qu_tell("It could not be renamed.");
         return;
     }
@@ -260,7 +269,7 @@ static void trashed(int what) {
     (void)what;
 
     if (!path_of(gTarget, path, sizeof(path)) || !qu_trash(path)) {
-        qu_tell("It could not be moved to the Trash.");
+        qu_tell("It could not be moved to the " QU_BIN ".");
     }
     gScanned = -100.0;
 }
@@ -350,8 +359,8 @@ bool qu_library_press(int kind, int row) {
 
         case eHitTrash:
             snprintf(gTarget, sizeof(gTarget), "%s", gUi->kept);
-            snprintf(title, sizeof(title), "Move \"%s\" to the Trash?", gTarget);
-            qu_ask(title, "It can be taken out of the Trash again until that is emptied.", "Move to Trash", trashed, 0);
+            snprintf(title, sizeof(title), "Move \"%s\" to the " QU_BIN "?", gTarget);
+            qu_ask(title, "It can be taken out of the " QU_BIN " again until that is emptied.", "Move to " QU_BIN, trashed, 0);
             return true;
 
         case eHitFolder:
@@ -382,7 +391,7 @@ const char * qu_library_hint(int kind) {
 
         case eHitKeptName: return "Give it another name";
 
-        case eHitTrash:    return "Move it to the Trash. Asks first";
+        case eHitTrash:    return "Move it to the " QU_BIN ". Asks first";
 
         case eHitFolder:   return "Show the files in the Finder";
 
@@ -414,7 +423,8 @@ static void draw_files(void) {
     char   shown[QU_KEPT_BYTES];
 
     qu_pane(x, TOP, FILES_W, WHOLE, "Library");
-    qu_button(x + 12.0, TOP + 32.0, FILES_W - 24.0, 32.0, eHitKeep, 0, gQuGreen, "Save the Mixer's Settings...");
+    qu_button(x + 12.0, TOP + 32.0, FILES_W - 116.0, 32.0, eHitKeep, 0, gQuGreen, "Save Mixer's Settings...");
+    qu_button(x + FILES_W - 96.0, TOP + 32.0, 84.0, 32.0, eHitReadAgain, 0, gQuOff, "Read Again");
 
     if ((qu_seconds() - gScanned) > SCAN_EVERY) {
         scan();
@@ -441,7 +451,7 @@ static void draw_files(void) {
     bool any = gUi->kept[0] != '\0';
 
     qu_button(x + 12.0, y, 84.0, 28.0, any ? eHitKeptName : -1, 0, gQuOff, "Rename...");
-    qu_button(x + 102.0, y, 84.0, 28.0, any ? eHitTrash : -1, 0, gQuOff, "Trash...");
+    qu_button(x + 102.0, y, 84.0, 28.0, any ? eHitTrash : -1, 0, gQuOff, QU_BIN_BUTTON);
     qu_button(x + 192.0, y, 96.0, 28.0, eHitFolder, 0, gQuOff, "Show Folder");
 }
 

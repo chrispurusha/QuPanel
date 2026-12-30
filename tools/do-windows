@@ -1,0 +1,110 @@
+#!/bin/zsh
+#
+# do-windows - cross-builds QuPanel for Windows on this Mac, with llvm-mingw: the application and the VST3.
+#
+#   tools/do-windows              x64 and arm64
+#   tools/do-windows arm64        one architecture (x64 | arm64)
+#   tools/do-windows --test       with the tests' settings (QU_TEST), and test/'s programs beside it
+#
+# Result: build/windows-<arch>/QuPanel.exe and QuPanel.vst3, each one self-contained file. The plug-in's sources and defines are
+# do-plugin's. SynthLib is compiled from source: Windows does not use libSynthLib.a (SynthLib/Docs/build.md).
+#
+# Environment: LLVM_MINGW (default ~/Developer/llvm-mingw), VST3_SDK, SYNTHLIB_DIR, QUPANEL_VERSION, SYNTHLIB_RELEASE_BUILD.
+
+set -e
+setopt null_glob
+ROOT=${0:A:h:h}
+LLVM_MINGW=${LLVM_MINGW:-$HOME/Developer/llvm-mingw}
+SDK=${VST3_SDK:-$HOME/Documents/vst3sdk}
+SL=${SYNTHLIB_DIR:-$ROOT/../SynthLib}
+SL=${SL:A}
+FT=$SL/ThirdParty/freetype
+WIN=$ROOT/platform/windows
+ARCHS=()
+TEST=0
+
+for arg in "$@"; do
+    case $arg in
+        arm64|aarch64) ARCHS+=(aarch64) ;;
+        x64|x86_64)    ARCHS+=(x86_64) ;;
+        --test)        TEST=1 ;;
+        *) print -u2 "usage: tools/do-windows [x64] [arm64] [--test]"; exit 2 ;;
+    esac
+done
+(( ${#ARCHS} )) || ARCHS=(x86_64 aarch64)
+[[ -x $LLVM_MINGW/bin/clang ]] || { print -u2 "error: no llvm-mingw at $LLVM_MINGW - see SynthLib/Docs/build.md"; exit 1; }
+[[ -d $SDK/pluginterfaces ]]   || { print -u2 "error: VST3 SDK not found at $SDK"; exit 1; }
+
+VERSION=${QUPANEL_VERSION:-0.1.0-dev}
+read_plugin() {    # do-plugin's sources and defines
+    VERSION_STRING=$VERSION
+    DO_PLUGIN_READ=1
+    source $ROOT/do-plugin
+    PLUGIN_SOURCES=(${SOURCES:#*.m})
+    PLUGIN_DEFS=($DEFS)
+}
+read_plugin
+
+# SynthLib without its CoreAudio, CoreMIDI, Audio Unit and Linux parts. SYNTHLIB_PLUGIN_BUILD: the drawing without a GLFW window
+SL_SOURCES=($SL/src/*.c $SL/audio/*.c $SL/plugin/*.c)
+SL_SOURCES=(${SL_SOURCES:#*/(synthlibPluginAu|synthlibBackdoor|device|captureBridge).c})
+SL_CXX=($SL/src/*.cpp $SL/plugin/synthlibPluginVst3{,ViewWin}.cpp)
+SDK_CXX=($SDK/pluginterfaces/base/{funknown,coreiids,ustring,conststringtable}.cpp $SDK/public.sdk/source/vst/vstinitiids.cpp
+         $SDK/public.sdk/source/common/commoniids.cpp)
+FLAGS=(-O2 -include $WIN/winCompat.h -D_USE_MATH_DEFINES -D_WIN32_WINNT=0x0A00 -D_POSIX_THREAD_SAFE_FUNCTIONS=200112L
+       -DSYNTHLIB_PLUGIN_BUILD=1 -DSYNTHLIB_NO_WINDOWS_MIDI=1 -I$ROOT/src -I$ROOT/plugin -I$ROOT/test -I$SL/src -I$SL/audio
+       -I$SL/plugin -isystem $SL/ThirdParty/glfw/include -isystem $FT/include -isystem $SDK)
+[[ -n $SYNTHLIB_RELEASE_BUILD ]] && FLAGS+=(-DSYNTHLIB_RELEASE_BUILD=1)
+(( TEST )) && FLAGS+=(-DQU_TEST)
+
+compile() {    # objects' folder, extra flags until --, sources: sets OBJECTS
+    local out=$1 extra=() src; shift
+    while [[ $1 != -- ]]; do extra+=($1); shift; done; shift
+    mkdir -p $out
+    OBJECTS=()
+    for src in "$@"; do OBJECTS+=($out/${src:t}.o); done
+    print -l -- "$@" | OUT=$out CC=$CC xargs -P 6 -n 1 zsh -c '
+        src=$argv[-1]; std=(-std=gnu17); cc=$CC
+        [[ $src == *.cpp ]] && { std=(-std=gnu++20 -Wno-pragma-pack); cc=$CC++; }
+        exec $cc $std $argv[1,-2] -c $src -o $OUT/${src:t}.o' build $FLAGS $extra || { print -u2 "error: compile failed"; exit 1; }
+}
+
+for ARCH in $ARCHS; do
+    TRIPLE=$ARCH-w64-mingw32
+    CC=$LLVM_MINGW/bin/$TRIPLE-clang
+    OUT=$ROOT/build/windows-${${ARCH/aarch64/arm64}/x86_64/x64}
+    DEPS=$ROOT/build/windows-deps/$ARCH
+    (( TEST )) && OUT=$OUT-test
+    print "==> QuPanel $VERSION for Windows, ${OUT:t}"
+    rm -rf $OUT
+    mkdir -p $OUT/obj
+
+    if [[ ! -f $DEPS/libfreetype.a ]]; then    # its own CMake source list
+        compile $DEPS/obj -w -DFT2_BUILD_LIBRARY -- \
+            $FT/${^${(f)"$(sed -n '/set(BASE_SRCS/,/)/p' $FT/CMakeLists.txt | grep -o 'src/[^ )]*\.c')"}} \
+            $FT/builds/windows/ftsystem.c $FT/builds/windows/ftdebug.c
+        $LLVM_MINGW/bin/llvm-ar rcs $DEPS/libfreetype.a $OBJECTS
+    fi
+
+    compile $OUT/obj/sl -w $PLUGIN_DEFS -- $SL_SOURCES $SL_CXX $SDK_CXX
+    $LLVM_MINGW/bin/llvm-ar rcs $OUT/obj/libSynthLib.a $OBJECTS
+    LIBS=($OUT/obj/libSynthLib.a $DEPS/libfreetype.a -lopengl32 -lgdi32 -luser32 -lshell32 -lole32 -luuid -lcomdlg32 -lws2_32 -lwinmm -lpthread)
+
+    compile $OUT/obj/own -Wall -Wextra -Werror $PLUGIN_DEFS -- $PLUGIN_SOURCES
+    OWN=($OBJECTS)
+    $CC++ -shared -static -s -o $OUT/QuPanel.vst3 -Wl,-u,GetPluginFactory $OWN $LIBS -Wl,--exclude-all-symbols
+
+    compile $OUT/obj/app -Wall -Wextra -Werror $PLUGIN_DEFS -- $ROOT/src/mainWin.c
+    $LLVM_MINGW/bin/$TRIPLE-windres -I $WIN -O coff $WIN/app.rc -o $OUT/obj/app.res.o
+    $CC++ -static -s -o $OUT/QuPanel.exe $OBJECTS ${OWN:#*/quPlugin.c.o} $OUT/obj/app.res.o $LIBS -mwindows
+
+    if (( TEST )); then
+        CORE=($OUT/obj/own/qu{Protocol,Log,Model,Laws,Files,Net,Find,Link,Store,Restore,Automation}.c.o)
+        compile $OUT/obj/test -Wall -Wextra -- $ROOT/test/qu{Test,LinkTest,Pretend}.c
+        $CC -static -o $OUT/quTest.exe $OUT/obj/test/quTest.c.o $CORE $LIBS -lm
+        $CC -static -o $OUT/quLinkTest.exe $OUT/obj/test/qu{LinkTest,Pretend}.c.o $CORE $LIBS -lm
+        compile $OUT/obj/pretend -Wall -Wextra -DQU_PRETEND_MAIN -- $ROOT/test/quPretend.c
+        $CC -static -o $OUT/quPretend.exe $OBJECTS $CORE $LIBS -lm
+    fi
+    for f in $OUT/*.(exe|vst3); do print "built: $f ($(du -h $f | cut -f1 | tr -d ' '))"; done
+done

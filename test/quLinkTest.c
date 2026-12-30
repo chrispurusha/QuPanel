@@ -18,19 +18,17 @@
  */
 // Notes: Docs/code-notes/tests.md - "// notes §k" refers there.
 
-#include <arpa/inet.h>
 #include <math.h>
-#include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
 #include <unistd.h>
 
 #include "quAutomation.h"
 #include "quFind.h"
 #include "quLaws.h"
 #include "quLink.h"
+#include "quNet.h"
 #include "quPretend.h"
 #include "quRestore.h"
 
@@ -106,11 +104,14 @@ static void test_editing(void) {
     SOON(qu_link_state(link) == eQuLive);
     CHECK(qu_pretend_edits(mixer) == 0);                    // connecting moves nothing
 
-    // a quick drag: it all shows, and only the last of it must arrive
+    // a quick drag: it all shows, and only the last of it must arrive. In fives, as Windows sleeps 15 ms at least
     for (int i = 0; i <= 100; i++) {
         CHECK(qu_edit(link, eQuIn1, eQuFader, 0, i));
         CHECK(in(link, eQuIn1, eQuFader, 0) == i);
-        usleep(1000);
+
+        if ((i % 5) == 0) {
+            usleep(5000);
+        }
     }
 
     SOON(has(mixer, eQuIn1, eQuFader, 0) == 100);
@@ -308,12 +309,12 @@ static void test_finding(void) {
     // something else on that port, which says nothing
     struct sockaddr_in at       = {.sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
     socklen_t          length   = sizeof(at);
-    int                mute     = socket(AF_INET, SOCK_STREAM, 0);
+    int                mute     = qu_net_open();
 
-    CHECK((bind(mute, (struct sockaddr *)&at, sizeof(at)) == 0) && (listen(mute, 1) == 0));
+    CHECK(qu_net_listen(mute, &at, 1));
     (void)getsockname(mute, (struct sockaddr *)&at, &length);
     CHECK((qu_find_among(hosts, 1, ntohs(at.sin_port), found, never, NULL) == 1) && !found[0].sure);
-    close(mute);
+    qu_net_close(mute);
     CHECK(qu_find_among(hosts, 1, ntohs(at.sin_port), found, never, NULL) == 0);
 
     // no address at all

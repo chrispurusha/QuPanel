@@ -1,0 +1,64 @@
+QuPanel for Windows
+===================
+
+QuPanel shows and works an Allen & Heath Qu mixer (Qu-16, Qu-24, Qu-32, Qu-Pac or
+Qu-SB) over your network. It needs 64-bit Windows 10 (1809 or later) or 11.
+
+  QuPanel.exe    the application: one file, nothing to install
+  QuPanel.vst3   the same window from a track, and automation
+
+The application is enough on its own.
+
+THIS IS EARLY, AND IT MOVES A REAL MIXER
+
+It starts Locked, and changes nothing until you unlock it. Unlocked, it works live
+faders, mutes, preamps and 48V. Try it first with the amplifiers off, and never
+during a show. Only a Qu-24 with firmware 1.99 has been tried, and only from a Mac:
+a fader, a pan and an EQ gain were changed on it. The other models follow Allen &
+Heath's published document and have never been tried on the real thing.
+
+WHICH FOLDER
+
+    x64      an ordinary PC (Intel or AMD), and an x64 DAW on Windows on ARM
+    arm64    Windows on ARM, and a DAW that runs natively on it
+
+STEP 1 - INSTALL
+
+ChrisPurushaInstaller does this for you, and updates it later:
+https://github.com/chrispurusha/ChrisPurushaInstaller/releases
+
+By hand: right-click the .zip, choose Properties, tick Unblock and press OK. Then
+right-click it again and choose Extract All. Copy QuPanel.exe from the right folder
+to wherever you like. For the plug-in, copy QuPanel.vst3 into
+
+    C:\Program Files\Common Files\VST3
+
+STEP 2 - THE FIRST RUN
+
+It is not signed with a paid certificate, so Windows may show "Windows protected
+your PC". Press "More info", then "Run anyway". If your DAW does not list the
+plug-in, rescan or restart it.
+
+STEP 3 - FIND THE MIXER
+
+This PC and the mixer must be on the same network. QuPanel looks for the mixer by
+itself. If it finds none, press Address and type what the mixer's own Setup,
+Control, Network screen shows.
+
+PLEASE HELP TEST IT
+
+The Windows version is new, so a report that it works is worth as much as one that
+it does not. So is any with a Qu-16, Qu-32, Qu-Pac or Qu-SB. Leave it Locked and
+compare the window with the mixer. Then press Log, wait ten seconds, press it
+again, and send me the file, with the model, its firmware, your Windows version and
+your DAW if you used the plug-in:
+https://github.com/chrispurusha/QuPanel/issues
+
+LICENCE
+
+QuPanel is free software under the GNU General Public License v3: LICENSE.txt.
+Portions of this software are copyright (C) The FreeType Project
+(www.freetype.org). All rights reserved. See Licences.
+
+Allen & Heath and Qu are trademarks of Allen & Heath Ltd, and VST of Steinberg
+Media Technologies GmbH. Neither has anything to do with this project.

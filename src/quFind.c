@@ -1,5 +1,5 @@
 /*
- * QuPanel - looks for a mixer on this Mac's own network.
+ * QuPanel - looks for a mixer on this computer's own network.
  *
  * Copyright (C) 2026 Chris Turner <chris_purusha@icloud.com>
  *
@@ -18,20 +18,13 @@
  */
 // Notes: Docs/code-notes/quFind.md - "// notes §k" refers there.
 
-#include <arpa/inet.h>
 #include <errno.h>
-#include <fcntl.h>
-#include <ifaddrs.h>
-#include <net/if.h>
-#include <netinet/in.h>
-#include <poll.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
 #include <time.h>
-#include <unistd.h>
 
 #include "quFind.h"
+#include "quNet.h"
 #include "quProtocol.h"
 
 #define AT_ONCE       (64)          // an application may have 256 files open
@@ -39,6 +32,7 @@
 #define LISTEN_MS     (900)
 #define GOODBYE_MS    (400)
 #define HOSTS_MAX     (1024)
+#define NETWORKS_MAX  (32)
 #define SENSING       (0xFE)
 
 static int milliseconds(void) {
@@ -50,17 +44,15 @@ static int milliseconds(void) {
 
 static int open_to(uint32_t address, int port) {
     struct sockaddr_in to = {.sin_family = AF_INET, .sin_port = htons((uint16_t)port), .sin_addr.s_addr = address};
-    int                s = socket(AF_INET, SOCK_STREAM, 0), on = 1;
+    int                s = qu_net_open();
 
     if (s < 0) {
         return -1;
     }
-    (void)fcntl(s, F_SETFL, O_NONBLOCK);
-    (void)fcntl(s, F_SETFD, FD_CLOEXEC);
-    (void)setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
+    int                error = qu_net_connect(s, (struct sockaddr *)&to, sizeof(to));
 
-    if ((connect(s, (struct sockaddr *)&to, sizeof(to)) != 0) && (errno != EINPROGRESS)) {
-        close(s);
+    if ((error != 0) && (error != EINPROGRESS)) {
+        qu_net_close(s);
         return -1;
     }
     return s;
@@ -81,25 +73,25 @@ static int put(tQuFound found[QU_FOUND_MAX], int count, tQuFound one) {
 static void say_goodbye(int s) {
     int began = milliseconds();
 
-    (void)shutdown(s, SHUT_WR);
+    (void)qu_net_half_close(s);
 
     while ((milliseconds() - began) < GOODBYE_MS) {
-        struct pollfd wait = {s, POLLIN, 0};
-        uint8_t       rest[256];
+        tQuPoll wait = {s, POLLIN, 0};
+        uint8_t rest[256];
 
-        if ((poll(&wait, 1, 50) > 0) && (recv(s, rest, sizeof(rest), 0) <= 0)) {
+        if ((qu_net_poll(&wait, 1, 50) > 0) && (qu_net_recv(s, rest, sizeof(rest)) <= 0)) {
             return;
         }
     }
 }
 
 static int try_some(const uint32_t * addresses, int count, int port, tQuFound found[QU_FOUND_MAX], int had, tQuFindStop stop, void * user) {
-    struct pollfd fds[AT_ONCE];
-    bool          open[AT_ONCE] = {false};
-    int           began         = milliseconds();
+    tQuPoll fds[AT_ONCE];
+    bool    open[AT_ONCE] = {false};
+    int     began         = milliseconds();
 
     for (int i = 0; i < count; i++) {
-        fds[i] = (struct pollfd){
+        fds[i] = (tQuPoll){
             open_to(addresses[i], port), POLLOUT, 0
         };
     }
@@ -113,7 +105,7 @@ static int try_some(const uint32_t * addresses, int count, int port, tQuFound fo
                 if (open[i]) {
                     had = put(found, had, (tQuFound){addresses[i], false});
                 }
-                close(fds[i].fd);
+                qu_net_close(fds[i].fd);
                 fds[i].fd = -1;
             }
             waiting = waiting || (fds[i].fd >= 0);
@@ -123,7 +115,7 @@ static int try_some(const uint32_t * addresses, int count, int port, tQuFound fo
             break;
         }
 
-        if (poll(fds, (nfds_t)count, 50) <= 0) {
+        if (qu_net_poll(fds, count, 50) <= 0) {
             continue;
         }
 
@@ -133,31 +125,26 @@ static int try_some(const uint32_t * addresses, int count, int port, tQuFound fo
             }
 
             if (!open[i]) {
-                int       error  = 0;
-                socklen_t length = sizeof(error);
-
-                (void)getsockopt(fds[i].fd, SOL_SOCKET, SO_ERROR, &error, &length);
-
-                if (error == 0) {
+                if (qu_net_failure(fds[i].fd) == 0) {
                     open[i]       = true;
                     fds[i].events = POLLIN;
                     continue;
                 }
             } else {
                 uint8_t first = 0;
-                bool    spoke = (recv(fds[i].fd, &first, 1, 0) == 1) && (first == SENSING);
+                bool    spoke = (qu_net_recv(fds[i].fd, &first, 1) == 1) && (first == SENSING);
 
                 had = put(found, had, (tQuFound){addresses[i], spoke});
                 say_goodbye(fds[i].fd);
             }
-            close(fds[i].fd);
+            qu_net_close(fds[i].fd);
             fds[i].fd = -1;
         }
     }
 
     for (int i = 0; i < count; i++) {
         if (fds[i].fd >= 0) {
-            close(fds[i].fd);
+            qu_net_close(fds[i].fd);
         }
     }
 
@@ -180,7 +167,7 @@ static bool is_private(uint32_t host) {
 }
 
 static int add_network(uint32_t own, uint32_t mask, uint32_t * hosts, int count) {
-    if (~mask > 0x3FF) {                // a large one: only the part this Mac is in
+    if (~mask > 0x3FF) {                // a large one: only the part this computer is in
         mask = 0xFFFFFF00;
     }
 
@@ -200,31 +187,17 @@ static int add_network(uint32_t own, uint32_t mask, uint32_t * hosts, int count)
 }
 
 int qu_find(tQuFound found[QU_FOUND_MAX], tQuFindStop stop, void * user) {
-    struct ifaddrs * all   = NULL;
-    uint32_t *       hosts = calloc(HOSTS_MAX, sizeof(*hosts));
-    int              count = 0;
+    tQuNetwork networks[NETWORKS_MAX];
+    uint32_t * hosts = calloc(HOSTS_MAX, sizeof(*hosts));
+    int        count = 0;
+    int        all   = (hosts != NULL) ? qu_net_networks(networks, NETWORKS_MAX) : 0;
 
-    if ((hosts == NULL) || (getifaddrs(&all) != 0)) {
-        free(hosts);
-        return 0;
-    }
-
-    for (const struct ifaddrs * each = all; each != NULL; each = each->ifa_next) {
-        const unsigned int wanted = IFF_UP | IFF_RUNNING | IFF_BROADCAST;       // no tunnels
-
-        if ((each->ifa_addr != NULL) && (each->ifa_netmask != NULL) && (each->ifa_addr->sa_family == AF_INET) && ((each->ifa_flags & wanted) == wanted)) {
-            struct sockaddr_in own, mask;
-
-            memcpy(&own, each->ifa_addr, sizeof(own));
-            memcpy(&mask, each->ifa_netmask, sizeof(mask));
-
-            if (is_private(ntohl(own.sin_addr.s_addr))) {
-                count = add_network(ntohl(own.sin_addr.s_addr), ntohl(mask.sin_addr.s_addr), hosts, count);
-            }
+    for (int i = 0; i < all; i++) {
+        if (is_private(networks[i].own)) {
+            count = add_network(networks[i].own, networks[i].mask, hosts, count);
         }
     }
 
-    freeifaddrs(all);
     count = qu_find_among(hosts, count, QU_PORT, found, stop, user);
     free(hosts);
     return count;

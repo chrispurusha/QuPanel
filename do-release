@@ -1,6 +1,7 @@
 #!/bin/zsh
 #
-# do-release - builds QuPanel for a Mac release, universal: the application, the VST3 and the Audio Unit, into QuPanel-<version>.dmg.
+# do-release - builds QuPanel for a Mac release, universal: the application, the VST3 and the Audio Unit, into QuPanel-<version>.dmg;
+# then the Windows .zip and the Linux .tar.gz (QUPANEL_RELEASE_SKIP_WINDOWS=1 and _LINUX=1 leave them out).
 #
 #   ./do-release beta|patch|minor|major|final   the next version, from the newest tag
 #   ./do-release 0.9.0-rc1                      a version as given; none reuses the newest tag
@@ -88,4 +89,4 @@ Allen & Heath and Qu are trademarks of Allen & Heath Ltd, and VST of Steinberg
 Media Technologies GmbH. Neither has anything to do with this project.
 EOF
 release_pack
-release_tag_hint
+release_others QUPANEL windows linux

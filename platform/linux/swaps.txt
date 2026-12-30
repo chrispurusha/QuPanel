@@ -1,0 +1,5 @@
+# Left out of the Linux builds: QuPanel opens no MIDI, and the plug-in has no Mac parts and no window of its own
+SynthLib/src/synthlibMidiAlsa.c
+SynthLib/src/synthlibMidiPortsAlsa.c
+SynthLib/src/synthlibMidiTimedAlsa.c
+SynthLib/src/midiPortDialog.c

@@ -24,6 +24,22 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#if defined (__APPLE__)
+#define QU_THIS          "this Mac"
+#define QU_BIN           "Trash"
+#define QU_BIN_BUTTON    "Trash..."
+#elif defined (_WIN32)
+#define QU_THIS          "this PC"
+#define QU_BIN           "Recycle Bin"
+#define QU_BIN_BUTTON    "Delete..."
+#else
+#define QU_THIS          "this computer"
+#define QU_BIN           "Trash"
+#define QU_BIN_BUTTON    "Trash..."
+#endif
+
+extern const char *const gQuHelp;
+
 // Each answers later, on the main thread, and not at all when it is refused
 void qu_ask(const char * title, const char * message, const char * button, void (*done)(int what), int what);
 void qu_ask_text(const char * title, const char * message, const char * now, void (*done)(int what, const char * text), int what);
@@ -40,6 +56,11 @@ double qu_seconds(void);
 // notes §1: the window's size in percent. The application and the plug-in each say how it is set; ui names the window
 void qu_choose_zoom(void * ui);
 int qu_zoom(void * ui);
+#if !defined (__APPLE__)
+void qu_screen(void * view, double * width, double * height);       // what there is room for, in pixels
+double qu_screen_scale(void * view);                                // pixels for each of the drawing's, 0 not known
+void qu_linux_scale(double scale);                                  // the application says; a plug-in's DAW does the scaling
+#endif
 void qu_zoom_with(void * (*viewOf)(void * ui), bool (*resize)(void * ui, double width, double height));
 
 #endif

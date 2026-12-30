@@ -32,22 +32,8 @@
 
 #define APP_NAME    "QuPanel"
 
-static const char *const kHelp =
-    "QuPanel shows and works an Allen & Heath Qu mixer over your network. It is made on a Qu-24; the Qu-16, Qu-32, Qu-Pac and Qu-SB follow Allen & Heath's document and are untried.\n\n"
-    "LOCKED: while the button at the top says Locked, this panel only looks: nothing pressed or dragged here reaches the mixer. Press it to allow changes. From then on every fader, switch and curve here moves the real one, at once. The lock is shared by every QuPanel window on this Mac.\n\n"
-    "FADERS: choose which channels they are with the buttons at the lower left. Choose LR or a mix on the right: with a mix chosen the strips turn blue, and the faders are the channels' sends to it. The strip on its own at the right is the master of what is chosen.\n\n"
-    "PROCESSING: click a channel's name to choose it. Its preamp, gate, EQ, compressor and routing are above, by the buttons at the upper left.\n\n"
-    "Drag a fader up or down, and a value left or right; a drag never makes a jump. Hold Shift for fine steps. Or click it, type a value and press Return. A double click puts an EQ gain or a pan in the middle.\n\n"
-    "48V, a change of input source, Flat, and recalling a scene ask first.\n\n"
-    "LIBRARY: Save keeps every setting of the mixer in a file on this Mac, without changing anything. Choose one later to see what differs, and Put Back sends those settings to the mixer. It asks first, and saves the present settings as \"Before restore\", so there is a way back. Choose which parts, and every channel or one. 48V is left alone unless you light it. The mixer's hundred stored scenes are not part of this.\n\n"
-    "AUTOMATION, in the plug-in: assign up to 32 controls to things on the mixer, and your DAW can record and play them. The mixer follows while the song plays and QuPanel is unlocked; opening a project moves nothing. Open the plug-in's window once after loading, so that it connects.\n\n"
-    "FINDING THE MIXER: it is looked for on this network by itself. Press Find Mixer to look again, or Address to say where it is. If nothing is found, look in System Settings, Privacy & Security, Local Network, and allow QuPanel (or your music program, for the plug-in).\n\n"
-    "The mixer has one connection of this kind. Press Disconnect to leave it to another program or computer. QuPanel windows and plug-ins on this Mac share one between them.\n\n"
-    "LOG: for reporting a problem, above all with a model other than the Qu-24. It writes what passes between QuPanel and the mixer to a text file, until pressed again. It has the mixer's settings and meters in it, but not your channel names or network addresses.\n\n"
-    "The mixer says when a PAFL is changed but not how it stood before, so one lit before you connected shows as off here.";
-
 void qu_show_help(void) {
-    synthlib_update_native_dialog(APP_NAME " " SYNTHLIB_VERSION_STRING, kHelp, "OK", NULL, NULL, NULL);
+    synthlib_update_native_dialog(APP_NAME " " SYNTHLIB_VERSION_STRING, gQuHelp, "OK", NULL, NULL, NULL);
 }
 
 bool qu_library_folder(char * out, size_t length) {

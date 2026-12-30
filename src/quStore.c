@@ -21,8 +21,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
+#include "quFiles.h"
 #include "quLaws.h"
 #include "quStore.h"
 
@@ -50,7 +50,7 @@ bool qu_store_write(const tQuModel * model, const char * path) {
     if (snprintf(part, sizeof(part), "%s.part", path) >= (int)sizeof(part)) {
         return false;
     }
-    FILE * f    = fopen(part, "w");
+    FILE * f    = qu_file_open(part, "w");
 
     if (f == NULL) {
         return false;
@@ -67,12 +67,12 @@ bool qu_store_write(const tQuModel * model, const char * path) {
 
     fprintf(f, "end\n");
 
-    bool   good = (fflush(f) == 0) && (ferror(f) == 0) && (fsync(fileno(f)) == 0);
+    bool   good = (fflush(f) == 0) && (ferror(f) == 0) && qu_file_settle(f);
 
-    good = (fclose(f) == 0) && good && (rename(part, path) == 0);
+    good = (fclose(f) == 0) && good && qu_file_move(part, path);
 
     if (!good) {
-        (void)unlink(part);
+        qu_file_remove(part);
     }
     return good;
 }
@@ -118,7 +118,7 @@ static bool take_line(tQuModel * model, const char * line) {
 bool qu_store_read(tQuModel * model, const char * path) {
     char   line[LINE_BYTES];
     bool   good = false, ended = false;
-    FILE * f = fopen(path, "r");
+    FILE * f = qu_file_open(path, "r");
 
     qu_model_clear(model);
 

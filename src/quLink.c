@@ -18,26 +18,19 @@
  */
 // Notes: Docs/code-notes/quLink.md - "// notes §k" refers there.
 
-#include <arpa/inet.h>
 #include <errno.h>
-#include <fcntl.h>
 #include <math.h>
-#include <netdb.h>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
-#include <poll.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
 #include <time.h>
-#include <unistd.h>
 
 #include "quFind.h"
 #include "quLaws.h"
 #include "quLink.h"
 #include "quLog.h"
+#include "quNet.h"
 
 #define QUEUE_MAX        (1024)
 #define HELD_MAX         (128)
@@ -126,7 +119,7 @@ static double now(void) {
 }
 
 static void wake(tQuLink * link) {
-    (void)!write(link->wake[1], "", 1);
+    qu_net_wake(link->wake);
 }
 
 // ---- Bytes on their way out ----------------------------------------------------------------------------------------
@@ -156,13 +149,11 @@ static bool drain(int socket, tBuffer * buffer) {
     size_t done = 0;
 
     while (done < buffer->length) {
-        ssize_t n = send(socket, buffer->bytes + done, buffer->length - done, 0);
+        ssize_t n = qu_net_send(socket, buffer->bytes + done, buffer->length - done);
 
         if (n > 0) {
             done += (size_t)n;
-        } else if ((n < 0) && (errno == EINTR)) {
-            continue;
-        } else if ((n < 0) && ((errno == EAGAIN) || (errno == EWOULDBLOCK))) {
+        } else if ((n < 0) && qu_net_would_wait()) {
             break;
         } else {
             return false;
@@ -183,7 +174,7 @@ static void guest_leaves(tQuLink * link, int g) {
     tGuest * guest = &link->guests[g];
 
     if (guest->socket >= 0) {
-        close(guest->socket);
+        qu_net_close(guest->socket);
         guest->socket = -1;
         free(guest->out.bytes);
         guest->out    = (tBuffer){
@@ -213,18 +204,9 @@ static void stop_listening(tQuLink * link) {
     }
 
     if (link->listener >= 0) {
-        close(link->listener);
+        qu_net_close(link->listener);
         link->listener = -1;
     }
-}
-
-static void set_up(int socket) {
-    int on = 1;
-
-    (void)fcntl(socket, F_SETFL, fcntl(socket, F_GETFL, 0) | O_NONBLOCK);
-    (void)fcntl(socket, F_SETFD, FD_CLOEXEC);
-    (void)setsockopt(socket, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
-    (void)setsockopt(socket, IPPROTO_TCP, TCP_NODELAY, &on, sizeof(on));
 }
 
 static struct sockaddr_in home_port(int port) {
@@ -236,28 +218,21 @@ static struct sockaddr_in home_port(int port) {
 
 static void start_listening(tQuLink * link) {
     struct sockaddr_in at = home_port(link->setup.relayPort);
-    int                on = 1;
 
     if ((link->setup.relayPort == 0) || link->isRelay || (link->listener >= 0)) {
         return;
     }
-    link->listener = socket(AF_INET, SOCK_STREAM, 0);
+    link->listener = qu_net_open();
 
-    if (link->listener < 0) {
-        return;
-    }
-    (void)setsockopt(link->listener, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on));
-    set_up(link->listener);
-
-    if ((bind(link->listener, (struct sockaddr *)&at, sizeof(at)) != 0) || (listen(link->listener, GUESTS_MAX) != 0)) {
-        close(link->listener);
+    if ((link->listener >= 0) && !qu_net_listen(link->listener, &at, GUESTS_MAX)) {
+        qu_net_close(link->listener);
         link->listener = -1;
     }
 }
 
 static void guest_comes(tQuLink * link) {
     uint8_t hello[96];
-    int     come = accept(link->listener, NULL, NULL);
+    int     come = qu_net_accept(link->listener);
 
     if (come < 0) {
         return;
@@ -267,7 +242,7 @@ static void guest_comes(tQuLink * link) {
         tGuest * guest = &link->guests[g];
 
         if (guest->socket < 0) {
-            set_up(come);
+            qu_net_set_up(come);
             qu_parser_init(&guest->parser);
             guest->socket = come;
             guest->meters = false;
@@ -278,7 +253,7 @@ static void guest_comes(tQuLink * link) {
         }
     }
 
-    close(come);
+    qu_net_close(come);
 }
 
 // ---- Edits ---------------------------------------------------------------------------------------------------------
@@ -754,10 +729,7 @@ static bool interrupted(tQuLink * link) {
 }
 
 static void clear_wakes(tQuLink * link) {
-    char bytes[64];
-
-    while (read(link->wake[0], bytes, sizeof(bytes)) > 0) {
-    }
+    qu_net_wake_clear(link->wake);
 }
 
 // Waits for the socket, or for something to do. poll()'s answer for the socket
@@ -765,14 +737,14 @@ static int wait_for(tQuLink * link, int socket, short events, double seconds) {
     double until = now() + seconds;
 
     while (!interrupted(link)) {
-        struct pollfd fds[2] = {{link->wake[0], POLLIN, 0}, {socket, events, 0}};
+        tQuPoll fds[2] = {{link->wake[0], POLLIN, 0}, {socket, events, 0}};
         double        left   = until - now();
 
         if (left <= 0.0) {
             return 0;
         }
 
-        if (poll(fds, (socket >= 0) ? 2 : 1, (int)(left * 1000.0) + 1) < 0) {
+        if (qu_net_poll(fds, (socket >= 0) ? 2 : 1, (int)(left * 1000.0) + 1) < 0) {
             continue;
         }
 
@@ -792,30 +764,22 @@ static int wait_for(tQuLink * link, int socket, short events, double seconds) {
 }
 
 static int call(tQuLink * link, const struct sockaddr * to, socklen_t length, double seconds, bool * answered) {
-    int       s     = socket(to->sa_family, SOCK_STREAM, 0);
-    int       error = 0;
-    socklen_t bytes = sizeof(error);
+    int s = qu_net_open();
 
     *answered = false;
 
     if (s < 0) {
         return -1;
     }
-    set_up(s);
+    int error = qu_net_connect(s, to, length);
 
-    if (connect(s, to, length) != 0) {
-        if (errno != EINPROGRESS) {
-            error = errno;
-        } else if (wait_for(link, s, POLLOUT, seconds) == 0) {
-            error = ETIMEDOUT;
-        } else {
-            (void)getsockopt(s, SOL_SOCKET, SO_ERROR, &error, &bytes);
-        }
+    if (error == EINPROGRESS) {
+        error = (wait_for(link, s, POLLOUT, seconds) == 0) ? ETIMEDOUT : qu_net_failure(s);
     }
 
     if (error != 0) {
         *answered = (error == ECONNREFUSED) || (error == ECONNRESET);
-        close(s);
+        qu_net_close(s);
         return -1;
     }
     *answered = true;
@@ -861,7 +825,7 @@ static bool call_relay(tQuLink * link) {
         if (wait_for(link, s, POLLIN, until - now()) == 0) {
             break;
         }
-        ssize_t n = recv(s, bytes, sizeof(bytes), 0);
+        ssize_t n = qu_net_recv(s, bytes, sizeof(bytes));
 
         if (n <= 0) {
             break;
@@ -870,7 +834,7 @@ static bool call_relay(tQuLink * link) {
     }
 
     if (!hello.heard || (hello.address[0] == '\0') || ((link->called[0] != '\0') && (strcmp(hello.address, link->called) != 0))) {
-        close(s);
+        qu_net_close(s);
         return false;
     }
 
@@ -934,10 +898,10 @@ static void ask_state(tQuLink * link) {
 static bool hear_mixer(tQuLink * link) {
     uint8_t  bytes[16384];
     uint32_t frames = atomic_load(&link->model.meters);
-    ssize_t  n      = recv(link->socket, bytes, sizeof(bytes), 0);
+    ssize_t  n      = qu_net_recv(link->socket, bytes, sizeof(bytes));
 
     if (n <= 0) {
-        return (n < 0) && ((errno == EAGAIN) || (errno == EINTR));
+        return (n < 0) && qu_net_would_wait();
     }
     link->heard = now();
     qu_parse(&link->parser, bytes, (size_t)n, mixer_said, link);
@@ -951,9 +915,9 @@ static bool hear_mixer(tQuLink * link) {
 static void hear_guest(tQuLink * link, int g) {
     uint8_t  bytes[4096];
     tSpeaker from = {link, g};
-    ssize_t  n    = recv(link->guests[g].socket, bytes, sizeof(bytes), 0);
+    ssize_t  n    = qu_net_recv(link->guests[g].socket, bytes, sizeof(bytes));
 
-    if ((n == 0) || ((n < 0) && (errno != EAGAIN) && (errno != EINTR))) {
+    if ((n == 0) || ((n < 0) && !qu_net_would_wait())) {
         guest_leaves(link, g);
         return;
     }
@@ -1040,9 +1004,9 @@ static bool tend(tQuLink * link, double at) {
 }
 
 static void stay_connected(tQuLink * link) {
-    struct pollfd fds[GUESTS_MAX + 3];
-    int           who[GUESTS_MAX + 3];
-    bool          moved;
+    tQuPoll fds[GUESTS_MAX + 3];
+    int     who[GUESTS_MAX + 3];
+    bool    moved;
 
     while (!interrupted(link)) {
         int  count   = 0;
@@ -1055,16 +1019,16 @@ static void stay_connected(tQuLink * link) {
         if (moved || atomic_load(&link->search)) {
             return;
         }
-        fds[count++] = (struct pollfd){
+        fds[count++] = (tQuPoll){
             link->wake[0], POLLIN, 0
         };
-        fds[count++] = (struct pollfd){
+        fds[count++] = (tQuPoll){
             link->socket, (short)(POLLIN | ((link->out.length > 0) ? POLLOUT : 0)), 0
         };
 
         if (link->listener >= 0) {
             who[count]   = -1;
-            fds[count++] = (struct pollfd){
+            fds[count++] = (tQuPoll){
                 link->listener, POLLIN, 0
             };
         }
@@ -1072,13 +1036,13 @@ static void stay_connected(tQuLink * link) {
         for (int g = 0; g < GUESTS_MAX; g++) {
             if (link->guests[g].socket >= 0) {
                 who[count]   = g;
-                fds[count++] = (struct pollfd){
+                fds[count++] = (tQuPoll){
                     link->guests[g].socket, (short)(POLLIN | ((link->guests[g].out.length > 0) ? POLLOUT : 0)), 0
                 };
             }
         }
 
-        if (poll(fds, (nfds_t)count, waiting ? 10 : 50) < 0) {
+        if (qu_net_poll(fds, count, waiting ? 10 : 50) < 0) {
             continue;
         }
 
@@ -1116,17 +1080,17 @@ static void say_goodbye(tQuLink * link) {
 
     say(link, out, qu_write_ask_meters(out, false));
 
-    if (!drain(link->socket, &link->out) || (shutdown(link->socket, SHUT_WR) != 0)) {
+    if (!drain(link->socket, &link->out) || !qu_net_half_close(link->socket)) {
         return;
     }
 
     while ((n != 0) && (now() < until)) {
-        struct pollfd wait = {link->socket, POLLIN, 0};
+        tQuPoll wait = {link->socket, POLLIN, 0};
 
-        if (poll(&wait, 1, 50) > 0) {
-            n = recv(link->socket, rest, sizeof(rest), 0);
+        if (qu_net_poll(&wait, 1, 50) > 0) {
+            n = qu_net_recv(link->socket, rest, sizeof(rest));
 
-            if ((n < 0) && (errno != EAGAIN) && (errno != EINTR)) {
+            if ((n < 0) && !qu_net_would_wait()) {
                 return;
             }
         }
@@ -1135,7 +1099,7 @@ static void say_goodbye(tQuLink * link) {
 
 static void hang_up(tQuLink * link) {
     say_goodbye(link);
-    close(link->socket);
+    qu_net_close(link->socket);
     link->socket     = -1;
     link->out.length = 0;
     stop_listening(link);
@@ -1236,14 +1200,14 @@ static void try_once(tQuLink * link) {
 static void * run(void * user) {
     tQuLink * link = user;
 
-    pthread_setname_np("QuPanel link");
+    qu_name_thread("QuPanel link");
 
     while (!atomic_load(&link->stop)) {
         if (!atomic_load(&link->wanted)) {
-            struct pollfd fd = {link->wake[0], POLLIN, 0};
+            tQuPoll fd = {link->wake[0], POLLIN, 0};
 
             atomic_store(&link->state, eQuOff);
-            (void)poll(&fd, 1, 1000);
+            (void)qu_net_poll(&fd, 1, 1000);
             clear_wakes(link);
             continue;
         }
@@ -1274,21 +1238,14 @@ tQuLink * qu_link_new(const tQuLinkSetup * setup) {
     qu_model_clear(&link->model);
     atomic_store(&link->locked, setup->locked);
 
-    if (pipe(link->wake) != 0) {
+    if (!qu_net_start() || !qu_net_wake_open(link->wake)) {
         free(link);
         return NULL;
     }
-
-    for (int i = 0; i < 2; i++) {
-        (void)fcntl(link->wake[i], F_SETFL, O_NONBLOCK);
-        (void)fcntl(link->wake[i], F_SETFD, FD_CLOEXEC);
-    }
-
     pthread_mutex_init(&link->mutex, NULL);
 
     if (pthread_create(&link->thread, NULL, run, link) != 0) {
-        close(link->wake[0]);
-        close(link->wake[1]);
+        qu_net_wake_close(link->wake);
         pthread_mutex_destroy(&link->mutex);
         free(link);
         return NULL;
@@ -1303,8 +1260,7 @@ void qu_link_free(tQuLink * link) {
     atomic_store(&link->stop, true);
     wake(link);
     pthread_join(link->thread, NULL);
-    close(link->wake[0]);
-    close(link->wake[1]);
+    qu_net_wake_close(link->wake);
     pthread_mutex_destroy(&link->mutex);
     free(link->out.bytes);
     free(link);

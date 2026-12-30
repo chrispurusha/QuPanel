@@ -28,6 +28,11 @@
 #include "quLog.h"
 #include "quStore.h"
 
+#if defined (_WIN32)
+#define random     rand
+#define srandom    srand
+#endif
+
 static int gFailed;
 
 #define CHECK(what)    do {if (!(what)) {printf("FAILED %s:%d %s\n", __FILE__, __LINE__, # what); gFailed++;}} while (0)

@@ -6,12 +6,12 @@ cd "${0:A:h}"
 
 if [[ $1 == host ]]; then           # the Audio Unit as built, in a small host
     QU_PLUGIN_TEST=1 ./do-plugin au > /dev/null || exit 1
-    clang -std=gnu11 -O1 -g -Wall -Wextra -Werror -fobjc-arc -Isrc -Itest src/qu{Protocol,Log,Model,Laws,Find,Link,Store,Restore,Automation}.c test/quPretend.c test/quHostTest.m \
+    clang -std=gnu11 -O1 -g -Wall -Wextra -Werror -fobjc-arc -Isrc -Itest src/qu{Protocol,Log,Model,Laws,Files,Net,Find,Link,Store,Restore,Automation}.c test/quPretend.c test/quHostTest.m \
         -framework Cocoa -framework AudioToolbox -o build/quHostTest && exec build/quHostTest
     exit 1
 fi
 mkdir -p build
-CORE=(src/qu{Protocol,Log,Model,Laws,Find,Link,Store,Restore,Automation}.c)
+CORE=(src/qu{Protocol,Log,Model,Laws,Files,Net,Find,Link,Store,Restore,Automation}.c)
 WARN=(-std=gnu11 -O1 -g -Wall -Wextra -Werror -Isrc -Itest -fno-sanitize-recover=all)
 
 jobs=()

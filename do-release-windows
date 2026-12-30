@@ -1,0 +1,31 @@
+#!/bin/zsh
+#
+# do-release-windows - builds QuPanel for a Windows release, on this Mac, into QuPanel-<version>-windows.zip: x64/ and arm64/, each
+# with the application and the VST3.
+#
+#   ./do-release-windows beta|patch|minor|major|final   the next version, from the newest tag
+#   ./do-release-windows 0.9.0-rc1                      a version as given; none reuses the newest tag
+#   ./do-release-windows beta ~/tmp                     into a different directory (default: the Desktop)
+#
+# ./do-release runs this after the .dmg. Never creates or pushes the tag. Needs the VST3 SDK and llvm-mingw (tools/do-windows);
+# the version, the checks and the packing are ../SynthLib/tools/release.zsh.
+
+set -e
+cd ${0:a:h}
+source ../SynthLib/tools/release.zsh
+
+release_begin QuPanel "$@"
+print "==> QuPanel for Windows (x64 + arm64)"
+release_build env QUPANEL_VERSION=$VERSION_CLEAN SYNTHLIB_RELEASE_BUILD=1 tools/do-windows x64 arm64
+
+for arch in x64 arm64; do
+    VERSION=$VERSION_CLEAN release_windows_exe $arch build/windows-$arch/QuPanel.exe
+    release_has_version build/windows-$arch/QuPanel.vst3
+    cp build/windows-$arch/QuPanel.vst3 "$RELEASE_DIR/$arch/"
+done
+
+release_plugin_licences
+cp LICENSE "$RELEASE_DIR/LICENSE.txt"
+release_read_me "platform/windows/Read Me First.txt"
+release_pack "x64/ and arm64/, Read Me First.txt, LICENSE.txt, Licences/"
+release_tag_hint

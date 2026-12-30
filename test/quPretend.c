@@ -18,22 +18,17 @@
  */
 // Notes: Docs/code-notes/tests.md - "// notes §k" refers there.
 
-#include <arpa/inet.h>
-#include <errno.h>
-#include <fcntl.h>
 #include <math.h>
-#include <netinet/in.h>
-#include <poll.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
 
 #include "quBlocks.h"
 #include "quLaws.h"
+#include "quNet.h"
 #include "quPretend.h"
 
 #define STATE_BYTES    (160000)
@@ -153,11 +148,12 @@ static void put(tQuPretend * mixer, const uint8_t * bytes, size_t length) {
     size_t done = 0;
 
     while ((mixer->caller >= 0) && (done < length)) {
-        ssize_t n = send(mixer->caller, bytes + done, length - done, 0);
+        tQuPoll room = {mixer->caller, POLLOUT, 0};
+        ssize_t n    = qu_net_send(mixer->caller, bytes + done, length - done);
 
         if (n > 0) {
             done += (size_t)n;
-        } else if (!((n < 0) && (errno == EINTR))) {
+        } else if (!((n < 0) && qu_net_would_wait()) || (qu_net_poll(&room, 1, 1000) <= 0)) {
             return;
         }
     }
@@ -275,7 +271,7 @@ static void send_meters(tQuPretend * mixer) {
 
 static void leave(tQuPretend * mixer) {
     if (mixer->caller >= 0) {
-        close(mixer->caller);
+        qu_net_close(mixer->caller);
         mixer->caller = -1;
         mixer->meters = false;
     }
@@ -286,18 +282,22 @@ static void * run(void * user) {
     tQuParser    parser;
 
     while (!atomic_load(&mixer->stop)) {
-        struct pollfd fds[2] = {{mixer->listener, POLLIN, 0}, {mixer->caller, POLLIN, 0}};
+        tQuPoll fds[2] = {{mixer->listener, POLLIN, 0}, {mixer->caller, POLLIN, 0}};
 
-        (void)poll(fds, 2, TICK_MS);
+        (void)qu_net_poll(fds, 2, TICK_MS);
         mixer->ticks++;
 
         if (fds[0].revents != 0) {
-            int come = accept(mixer->listener, NULL, NULL), on = 1;
+            int come = qu_net_accept(mixer->listener);
+
+            if (come < 0) {
+                continue;
+            }
 
             if (mixer->caller >= 0) {               // one at a time
-                close(come);
+                qu_net_close(come);
             } else {
-                (void)setsockopt(come, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
+                qu_net_set_up(come);
                 mixer->caller = come;
                 atomic_fetch_add(&mixer->callers, 1);
                 qu_parser_init(&parser);
@@ -305,7 +305,11 @@ static void * run(void * user) {
             }
         } else if ((mixer->caller >= 0) && (fds[1].revents != 0)) {
             uint8_t bytes[4096];
-            ssize_t n = recv(mixer->caller, bytes, sizeof(bytes), 0);
+            ssize_t n = qu_net_recv(mixer->caller, bytes, sizeof(bytes));
+
+            if ((n < 0) && qu_net_would_wait()) {
+                continue;
+            }
 
             if (n <= 0) {
                 leave(mixer);
@@ -342,7 +346,6 @@ tQuPretend * qu_pretend_new(const char * stateFile, int port) {
     tQuPretend *       mixer  = calloc(1, sizeof(*mixer));
     struct sockaddr_in at     = {.sin_family = AF_INET, .sin_port = htons((uint16_t)port)};
     socklen_t          length = sizeof(at);
-    int                on     = 1;
 
     if (mixer == NULL) {
         return NULL;
@@ -351,12 +354,11 @@ tQuPretend * qu_pretend_new(const char * stateFile, int port) {
     atomic_store(&mixer->scene, -1);
     pthread_mutex_init(&mixer->mutex, NULL);
     mixer->caller      = -1;
-    mixer->listener    = socket(AF_INET, SOCK_STREAM, 0);
+    mixer->listener    = qu_net_open();
     at.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    (void)setsockopt(mixer->listener, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on));
 
-    if (!load(mixer, stateFile) || (bind(mixer->listener, (struct sockaddr *)&at, sizeof(at)) != 0) || (listen(mixer->listener, 4) != 0)) {
-        close(mixer->listener);
+    if (!load(mixer, stateFile) || !qu_net_listen(mixer->listener, &at, 4)) {
+        qu_net_close(mixer->listener);
         free(mixer->state);
         free(mixer);
         return NULL;
@@ -370,7 +372,7 @@ tQuPretend * qu_pretend_new(const char * stateFile, int port) {
 void qu_pretend_free(tQuPretend * mixer) {
     atomic_store(&mixer->stop, true);
     pthread_join(mixer->thread, NULL);
-    close(mixer->listener);
+    qu_net_close(mixer->listener);
     pthread_mutex_destroy(&mixer->mutex);
     free(mixer->state);
     free(mixer);
