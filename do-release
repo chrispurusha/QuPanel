@@ -1,0 +1,91 @@
+#!/bin/zsh
+#
+# do-release - builds QuPanel for a Mac release, universal: the application, the VST3 and the Audio Unit, into QuPanel-<version>.dmg.
+#
+#   ./do-release beta|patch|minor|major|final   the next version, from the newest tag
+#   ./do-release 0.9.0-rc1                      a version as given; none reuses the newest tag
+#   ./do-release beta ~/tmp                     into a different directory (default: the Desktop)
+#
+# Never creates or pushes the tag. Needs the VST3 SDK. The version, the checks and the packing are ../SynthLib/tools/release.zsh.
+
+set -e
+cd ${0:a:h}
+source ../SynthLib/tools/release.zsh
+
+release_begin QuPanel "$@"
+print "==> QuPanel.app"
+release_build env QUPANEL_VERSION=$VERSION_CLEAN QUPANEL_OUT_DIR="$STAGE/app" SYNTHLIB_RELEASE_BUILD=1 ./do-build --no-install
+release_check_bundle "$STAGE/app/QuPanel.app"
+cp -R "$STAGE/app/QuPanel.app" "$RELEASE_DIR/"
+ln -s /Applications "$RELEASE_DIR/Applications"
+release_mac_plugins .
+release_plugin_licences
+cp LICENSE "$RELEASE_DIR/LICENSE.txt"
+
+release_read_me <<EOF
+$PRODUCT $VERSION_CLEAN
+====================
+
+QuPanel shows and works an Allen & Heath Qu mixer (Qu-16, Qu-24, Qu-32, Qu-Pac or
+Qu-SB) over your network. It needs macOS 12 or later, Apple Silicon or Intel.
+
+  QuPanel.app        the application
+  QuPanel.vst3       the same window from a track, and automation  - VST3
+  QuPanel.component  the same                                      - Audio Unit
+
+The application is enough. Of the plug-ins, either will do.
+
+THIS IS EARLY, AND IT MOVES A REAL MIXER
+
+It starts Locked, and changes nothing until you unlock it. Unlocked, it works live
+faders, mutes, preamps and 48V. Try it first with the amplifiers off, and never
+during a show. Only a Qu-24 with firmware 1.99 has been tried, and only a fader, a
+pan and an EQ gain were changed on it. The other models follow Allen & Heath's
+published document and have never been tried on the real thing.
+
+STEP 1 - INSTALL
+
+ChrisPurushaInstaller does steps 1 and 2 for you, and updates it later:
+https://github.com/chrispurusha/ChrisPurushaInstaller/releases
+
+By hand: drag QuPanel.app onto Applications. For a plug-in, in Finder choose Go >
+Go to Folder, enter the folder below, and drag the plug-in into it.
+
+    QuPanel.vst3        /Library/Audio/Plug-Ins/VST3
+    QuPanel.component   /Library/Audio/Plug-Ins/Components
+
+STEP 2 - UNLOCK
+
+It is not notarized by Apple, so macOS blocks it and may say it is damaged. Open
+Terminal and run the line for each one you installed:
+
+    xattr -dr com.apple.quarantine /Applications/QuPanel.app
+    xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/VST3/QuPanel.vst3
+    xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/Components/QuPanel.component
+
+They print nothing if they worked. Do it again after each update.
+
+STEP 3 - ALLOW THE NETWORK
+
+The first time, macOS asks whether QuPanel may use your local network: press Allow.
+For the plug-in it asks about your DAW. It is changed in System Settings, Privacy &
+Security, Local Network. Then QuPanel finds the mixer by itself.
+
+PLEASE HELP TEST IT
+
+Above all if you have a Qu-16, Qu-32, Qu-Pac or Qu-SB. Leave it Locked and compare
+the window with the mixer. Then press Log, wait ten seconds, press it again, and
+send me the file, with the model and its firmware:
+https://github.com/chrispurusha/QuPanel/issues
+
+LICENCE
+
+QuPanel is free software under the GNU General Public License v3: LICENSE.txt.
+Portions of this software are copyright (C) The FreeType Project
+(www.freetype.org). All rights reserved. See Licences.
+
+Allen & Heath and Qu are trademarks of Allen & Heath Ltd, and VST of Steinberg
+Media Technologies GmbH. Neither has anything to do with this project.
+EOF
+release_pack
+release_tag_hint

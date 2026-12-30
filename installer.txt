@@ -1,0 +1,4 @@
+# What ChrisPurushaInstaller offers from this repository: app or plugin|name|group|what it is.
+# Read from the main branch and at each release; see Docs/adding-products.md in that repository.
+app|QuPanel|Applications|Panel for the Allen & Heath Qu mixers. Early: tried on a Qu-24 only.
+plugin|QuPanel|Applications|Panel for the Allen & Heath Qu mixers, with automation. Early: tried on a Qu-24 only.

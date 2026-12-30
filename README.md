@@ -5,6 +5,9 @@ It is an application, and an effect plug-in (VST3 and Audio Unit) that opens the
 
 > **Early, and it moves a real mixer.** Unlocked, it works live faders, mutes, preamps and 48V. It has been tried on one mixer, a Qu-24 with firmware 1.99, and only a fader, a pan and an EQ gain have been changed there. The other four models are worked out from Allen & Heath's published document and have **never been tried on the real thing**. Try it first with the speakers and the amplifiers off, never during a show.
 
+**The easiest way to install it is with [ChrisPurushaInstaller](https://github.com/chrispurusha/ChrisPurushaInstaller)**, which also keeps it up to date and can remove it.
+Or download the `.dmg` from the [releases page](https://github.com/chrispurusha/QuPanel/releases) and follow the "Read Me First.txt" inside. macOS 12 or later, Apple silicon or Intel.
+
 ## Do you have a Qu-16, Qu-32, Qu-Pac or Qu-SB?
 
 Your help would settle what a document cannot. Looking is enough: QuPanel starts **Locked**, and changes nothing on the mixer until you unlock it.
@@ -28,7 +31,7 @@ A Qu-24 with other firmware is worth a report too.
 
 ## Building
 
-There is no download yet. It needs macOS 12 or later, Xcode's command line tools, and [SynthLib](https://github.com/chrispurusha/SynthLib) checked out beside this folder; for the VST3, the VST3 SDK too. SynthLib's `Docs/build.md` says how.
+It needs macOS 12 or later, Xcode's command line tools, and [SynthLib](https://github.com/chrispurusha/SynthLib) checked out beside this folder; for the VST3, the VST3 SDK too. SynthLib's `Docs/build.md` says how.
 
     ./do-build                      the application, installed in /Applications
     ./do-plugin                     the plug-ins, installed
@@ -36,6 +39,7 @@ There is no download yet. It needs macOS 12 or later, Xcode's command line tools
     ./do-test host                  the Audio Unit in a small host
     ./do-build --test               a build for scripted presses: it edits no real mixer (Docs/code-notes/tests.md)
     ./do-uncrustify                 after any edit
+    ./do-release beta               the .dmg, on the Desktop
 
 The first time, macOS asks whether QuPanel may use the local network: press Allow. If it was refused, change it in System Settings, Privacy & Security, Local Network.
 

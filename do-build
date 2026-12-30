@@ -31,6 +31,7 @@ LIBS=($SL/build/libSynthLib.a $SL/build/libfreetype.a -framework Cocoa -framewor
       -framework CoreAudio -framework CoreMIDI -framework AudioToolbox)
 
 EXTRA=()
+[[ -n $SYNTHLIB_RELEASE_BUILD ]] && FLAGS+=(-DSYNTHLIB_RELEASE_BUILD=1)
 (( TEST )) && ARCHS+=(-fsanitize=address,undefined) && FLAGS+=(-fsanitize=address,undefined -g -DQU_TEST -I$HERE/test) && EXTRA=($HERE/test/quScript.m)
 
 print "$NAME $VERSION"
@@ -62,6 +63,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 if [[ -n $SYNTHLIB_RELEASE_BUILD ]]; then
+    xattr -cr "$app"
     codesign --force --options runtime --sign - "$app" 2>/dev/null
 else
     $SL/tools/sign-local "$app"
