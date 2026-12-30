@@ -6,7 +6,7 @@ It is an application, and an effect plug-in (VST3 and Audio Unit) that opens the
 > **Early, and it moves a real mixer.** Unlocked, it works live faders, mutes, preamps and 48V. It has been tried on one mixer, a Qu-24 with firmware 1.99, and only a fader, a pan and an EQ gain have been changed there. The other four models are worked out from Allen & Heath's published document and have **never been tried on the real thing**. Try it first with the speakers and the amplifiers off, never during a show.
 
 **The easiest way to install it is with [ChrisPurushaInstaller](https://github.com/chrispurusha/ChrisPurushaInstaller)**, which also keeps it up to date and can remove it.
-Or download the `.dmg` from the [releases page](https://github.com/chrispurusha/QuPanel/releases) and follow the "Read Me First.txt" inside. macOS 12 or later, Apple silicon or Intel.
+Or download the `.dmg` from the [releases page](https://github.com/chrispurusha/QuPanel/releases) and follow the "Read Me First.txt" inside. macOS 12 or later, Apple silicon or Intel. Windows and Linux versions are to follow.
 
 ## Do you have a Qu-16, Qu-32, Qu-Pac or Qu-SB?
 
