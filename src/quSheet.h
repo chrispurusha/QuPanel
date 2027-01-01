@@ -29,6 +29,10 @@
 static inline void qu_sheet_draw(void) {
 }
 
+static inline bool qu_sheet_up(void) {
+    return false;
+}
+
 static inline bool qu_sheet_press(double x, double y) {
     (void)x;
     (void)y;
@@ -46,6 +50,7 @@ static inline void qu_sheet_forget(const void * ui) {
 }
 #else
 void qu_sheet_draw(void);                // over everything, last
+bool qu_sheet_up(void);                  // one is open in the window being drawn
 bool qu_sheet_press(double x, double y); // true: a sheet is open here, and nothing under it is pressed
 bool qu_sheet_key(int key, unsigned int codepoint);
 void qu_sheet_forget(const void * ui);   // its window goes

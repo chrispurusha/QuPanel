@@ -27,9 +27,11 @@
 #include "quLog.h"
 #include "quPlatform.h"
 #include "quRestore.h"
+#include "tooltip.h"
 
-#define ADDRESS_PREF    "address"
-#define LOCKED_PREF     "locked"
+#define ADDRESS_PREF     "address"
+#define LOCKED_PREF      "locked"
+#define TOOLTIPS_PREF    "tooltips"
 
 static tQuLink * gLink;
 static int       gShown;
@@ -45,6 +47,7 @@ bool qu_app_start(const char * prefsName) {
         return true;
     }
     prefs_init(prefsName);
+    tooltip_turn(prefs_get_int(TOOLTIPS_PREF, 1) != 0);
 
     tQuLinkSetup setup = {.relayPort = QU_RELAY_PORT, .locked = prefs_get_int(LOCKED_PREF, 1) != 0};
 
@@ -65,6 +68,15 @@ bool qu_app_start(const char * prefsName) {
     }
     qu_link_set_address(gLink, gSaved);
     return true;
+}
+
+void qu_app_keep_tooltips(void) {
+    prefs_set_int(TOOLTIPS_PREF, tooltip_on() ? 1 : 0);
+}
+
+void qu_app_turn_tooltips(void) {
+    tooltip_turn(!tooltip_on());
+    qu_app_keep_tooltips();
 }
 
 void qu_app_end(void) {

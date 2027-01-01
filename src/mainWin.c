@@ -31,6 +31,7 @@
 #include "synthlibGlobals.h"
 #include "synthlibPanelView.h"
 #include "synthlibUpdate.h"
+#include "tooltip.h"
 
 #define APP_WIDE      L"QuPanel"
 #define PREF_WIDTH    "windowWidth"         // of the drawing, in its own units
@@ -51,6 +52,7 @@ enum {
     eMenuExit,
     eMenuZoom,
     eMenuHelp,
+    eMenuTips,
     eMenuLog,
 };
 
@@ -147,6 +149,8 @@ static void menu_chosen(HWND hwnd, int item) {
             break;
         case eMenuHelp:      qu_show_help();
             break;
+        case eMenuTips:      qu_app_turn_tooltips();
+            break;
         case eMenuLog:       qu_turn_log();
             break;
         default:
@@ -160,6 +164,7 @@ static void name_items(HMENU menu) {
     ModifyMenuW(menu, eMenuConnect, MF_BYCOMMAND | MF_STRING, eMenuConnect, qu_app_connected_wanted() ? L"&Disconnect" : L"&Connect");
     ModifyMenuW(menu, eMenuLock, MF_BYCOMMAND | MF_STRING, eMenuLock, qu_link_locked(qu_link()) ? L"&Unlock: Allow Changes" : L"&Lock: Look Only");
     ModifyMenuW(menu, eMenuLog, MF_BYCOMMAND | MF_STRING, eMenuLog, qu_log_on() ? L"Stop &Debug Log" : L"&Debug Log...");
+    CheckMenuItem(menu, eMenuTips, MF_BYCOMMAND | (tooltip_on() ? MF_CHECKED : MF_UNCHECKED));
     EnableMenuItem(menu, eMenuReadAgain, live);
     EnableMenuItem(menu, eMenuSave, live);
 }
@@ -264,6 +269,7 @@ static HMENU build_menu(void) {
     AppendMenuW(mixer, MF_STRING, eMenuExit, L"E&xit");
     AppendMenuW(window, MF_STRING, eMenuZoom, L"&Zoom Size...");
     AppendMenuW(help, MF_STRING, eMenuHelp, L"&How It Works");
+    AppendMenuW(help, MF_STRING, eMenuTips, L"&Tooltips (?)");
     AppendMenuW(help, MF_STRING, eMenuLog, L"&Debug Log...");
     AppendMenuW(bar, MF_POPUP, (UINT_PTR)mixer, L"&Mixer");
     AppendMenuW(bar, MF_POPUP, (UINT_PTR)window, L"&Window");

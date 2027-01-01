@@ -260,6 +260,7 @@ static void draw_peq(void) {
         qu_box(X, QU_PANE_Y + 122.0, 124.0, channel, eQuHpfFreq, 0);
     }
     draw_eq_grid();
+    qu_tip(GRAPH_X, GRAPH_Y, GRAPH_W, GRAPH_H, "EQ curve\nThe yellow line is what the EQ and the high-pass do together to each pitch, low to the left: above the middle is louder, below it quieter. Drag a dot to move its band.");
 
     if (val(eQuLfGain) < 0) {
         return;
@@ -358,6 +359,7 @@ static void draw_gate(void) {
 
     qu_pane(QU_PANE_X, QU_PANE_Y, QU_PANE_W, QU_PANE_H, NULL);
     draw_law(gate_law, qu_gate_threshold(val(eQuGateThresh)), in, val(eQuGateThresh) >= 0);
+    qu_tip(DYN_X, GRAPH_Y, DYN_SIZE, DYN_SIZE, "What the gate does\nThe level going in, left to right, against the level coming out. Under the threshold, the upright line, the sound drops by the depth. Grey while the gate is out.");
     qu_switch(390.0, QU_PANE_Y + 10.0, 124.0, 24.0, channel, eQuGateIn, 0, gQuGreen, in ? "Gate In" : "Gate Out");
 
     for (int i = 0; i < 5; i++) {
@@ -375,6 +377,7 @@ static void draw_comp(void) {
 
     qu_pane(QU_PANE_X, QU_PANE_Y, QU_PANE_W, QU_PANE_H, NULL);
     draw_law(comp_law, qu_comp_threshold(val(eQuCompThresh)), in, val(eQuCompThresh) >= 0);
+    qu_tip(DYN_X, GRAPH_Y, DYN_SIZE, DYN_SIZE, "What the compressor does\nThe level going in, left to right, against the level coming out. Over the threshold, the upright line, it climbs more slowly: the flatter, the firmer. Grey while it is out.");
     qu_switch(390.0, QU_PANE_Y + 10.0, 124.0, 24.0, channel, eQuCompIn, 0, gQuGreen, in ? "Comp In" : "Comp Out");
     qu_switch(530.0, QU_PANE_Y + 10.0, 124.0, 24.0, channel, eQuCompKnee, 0, gQuBlue, (val(eQuCompKnee) == 1) ? "Soft Knee" : "Hard Knee");
 

@@ -341,6 +341,10 @@ static void press_percent(double x, double y) {
     }
 }
 
+bool qu_sheet_up(void) {
+    return here();
+}
+
 bool qu_sheet_press(double x, double y) {
     if (!here()) {
         return false;

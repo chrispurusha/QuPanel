@@ -34,6 +34,8 @@ void qu_app_turn_connection(void);         // the Connect button
 bool qu_app_connected_wanted(void);
 void qu_app_tick(void);                    // each frame: what is worth remembering
 void qu_app_set_locked(bool locked);
+void qu_app_turn_tooltips(void);
+void qu_app_keep_tooltips(void);           // after the ? key turned them
 bool qu_app_log_start(const char * path);  // quLog notes §1
 void qu_app_status(char * out, size_t length);
 

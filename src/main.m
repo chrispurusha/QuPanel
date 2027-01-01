@@ -25,6 +25,7 @@
 #include "quLog.h"
 #include "quPlatform.h"
 #include "synthlibUpdate.h"
+#include "tooltip.h"
 
 #if defined (QU_TEST)
 #include "quScript.h"
@@ -94,6 +95,11 @@ static bool resize_window(void * ui, double width, double height) {
     qu_choose_zoom(self.ui);
 }
 
+- (void)turnTooltips:(id)sender {
+    (void)sender;
+    qu_app_turn_tooltips();
+}
+
 - (void)turnLog:(id)sender {
     (void)sender;
     qu_turn_log();
@@ -109,6 +115,8 @@ static bool resize_window(void * ui, double width, double height) {
         item.title = qu_app_connected_wanted() ? @"Disconnect" : @"Connect";
     } else if (item.action == @selector(turnLock:)) {
         item.title = qu_link_locked(qu_link()) ? @"Unlock: Allow Changes" : @"Lock: Look Only";
+    } else if (item.action == @selector(turnTooltips:)) {
+        item.state = tooltip_on() ? NSControlStateValueOn : NSControlStateValueOff;
     } else if (item.action == @selector(turnLog:)) {
         item.title = qu_log_on() ? @"Stop Debug Log" : @"Debug Log...";
     } else if ((item.action == @selector(readAgain:)) || (item.action == @selector(saveSettings:))) {
@@ -218,6 +226,7 @@ static void build_menu(void) {
     [window addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
     [window addItemWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
     [help addItemWithTitle:@"How It Works" action:@selector(showHelp:) keyEquivalent:@"?"];
+    [help addItemWithTitle:@"Tooltips (?)" action:@selector(turnTooltips:) keyEquivalent:@""];
     [help addItemWithTitle:@"Debug Log..." action:@selector(turnLog:) keyEquivalent:@""];
     NSApp.mainMenu = bar;
 }

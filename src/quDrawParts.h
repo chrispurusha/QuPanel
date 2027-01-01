@@ -68,6 +68,7 @@ typedef enum {
     eHitAddress,
     eHitZoom,
     eHitHelp,
+    eHitTips,
     eHitLog,
     eHitReadAgain,
     eHitKeep,               // the library's
@@ -193,6 +194,9 @@ void qu_automation_learning_draw(void);         // over the foot
 bool qu_automation_press(int kind, int row);
 bool qu_automation_learn(int kind, int row);
 const char * qu_automation_hint(int kind);
+
+void qu_tip(double x, double y, double w, double h, const char * text);          // notes §6
+void qu_tip_hit(const tSimpleHit * hit);                                         // the last, NULL: none
 
 void qu_tell(const char * note);                                                 // in red, at the foot
 bool qu_may_edit_now(void);                                                      // and if not, says why

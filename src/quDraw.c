@@ -30,6 +30,8 @@
 #include "quPlatform.h"
 #include "quSheet.h"
 #include "synthlibDefs.h"
+#include "synthlibPanelView.h"
+#include "tooltip.h"
 #include "utilsGraphics.h"
 
 #define SIDE_X          (4.0)
@@ -41,6 +43,7 @@
 #define FADER_Y         (120.0)         // from the strips' top
 #define FADER_H         (256.0)
 #define HINT_Y          (782.0)
+#define TIPS_W          (90.0)
 #define FINE            (0.2)
 #define MIXES_ROOM      (712.0)
 #define DOUBLE_CLICK    (0.35)
@@ -244,6 +247,9 @@ void qu_channel_meter(double x, double y, double w, double h, int channel, bool 
         // the two places a channel's meter is shown at once keep a needle each
         draw_meter(x + (side * each), y, each - (wide ? 0.5 : 0.0), h, &gUi->meters[(channel & 0x7F)][side], known, db);
     }
+
+    qu_tip(x, y, w, h, out ? "Output level\nThe level after the processing and the fader, on a scale from -60 to +18 dBu. Keep the loudest parts well below the top."
+                           : "Input level\nThe level as it comes in, before the processing, on a scale from -60 to +18 dBu. Set the gain so that the loudest parts stay well below the top.");
 }
 
 // From the top down, as much as is taken away
@@ -263,6 +269,8 @@ void qu_reduction(double x, double y, double w, double h, int channel, tQuMeter 
     if (in && qu_meter(gModel, channel, which, false, &db) && (db < -0.2)) {
         qu_rect(x + 3.0, y + 1.0, w - 6.0, fmin(h - 2.0, h * -db / 40.0), gQuAmber);
     }
+    qu_tip(x - 14.0, y - 12.0, w + 28.0, h + 12.0, (which == eQuMeterGate) ? "Gate reduction\nHow many dB the gate takes away now. It should be empty while there is something to hear, and fill in the gaps."
+                                                                           : "Compressor reduction\nHow many dB the compressor takes away now. A few dB on the loud parts is gentle; always more than 10 is squashed.");
 }
 
 // ---- Strips --------------------------------------------------------------------------------------------------------
@@ -504,6 +512,8 @@ static void draw_right(void) {
         draw_meter(MASTER_X + 20.0 + (side * 20.0), QU_PANE_Y + 20.0, 16.0, QU_PANE_H - 28.0, &gPafl[side], known, db);
     }
 
+    qu_tip(MASTER_X, QU_PANE_Y, STRIP_W - 4.0, QU_PANE_H, "PAFL level\nWhat is being listened to with PAFL, left and right, on a scale from -60 to +18 dBu.");
+
     draw_strip(gUi->mix, MASTER_X, true);
     qu_middle_text(MIXES_X, MIXES_W, QU_PANE_Y + 4.0, QU_SMALL, gSimpleSoft, "Faders show");
 
@@ -552,6 +562,7 @@ static void draw_top(void) {
     qu_app_status(line, sizeof(line));
     simple_text(x + 20.0, 14.0, QU_TEXT, (gUi->automation != NULL) ? 262.0 : 345.0, (state == eQuLive) ? gSimpleSoft : gSimpleWhite, line);
     qu_hit(x, 4.0, 360.0, 32.0, -1, 0);
+    qu_tip(x, 4.0, (gUi->automation != NULL) ? 282.0 : 365.0, 32.0, "Mixer\nGreen: connected, and what is shown is the mixer as it is. Yellow: looking for it, calling it or reading its settings. Red: not connected.");
 
     double       gap    = (gUi->automation != NULL) ? 6.0 : 14.0;
 
@@ -708,6 +719,8 @@ static const char * hint_for(const tSimpleHit * hit, char * line, size_t length)
 
         case eHitHelp:        return "How it all works";
 
+        case eHitTips:        return "Show what a thing does when the pointer rests on it, or not";
+
         case eHitLog:         return qu_log_on() ? "Logging. Press to stop, and see the file" : "Write what passes between here and the mixer to a file, to report a problem";
 
         case eHitReadAgain:   return "Read every setting from the mixer again";
@@ -723,24 +736,29 @@ static const char * hint_for(const tSimpleHit * hit, char * line, size_t length)
 }
 
 static void draw_hint(void) {
-    const tSimpleHit * hit = simple_window_hit(&gUi->window, gMouse.x, gMouse.y);
+    const tSimpleHit * hit  = simple_window_hit(&gUi->window, gMouse.x, gMouse.y);
     char               line[400], name[80], value[32];
+    double             room = QU_WINDOW_W - 24.0 - TIPS_W;
 
     qu_rect(0.0, QU_WINDOW_H - 20.0, QU_WINDOW_W, 20.0, gQuInk);
 
     if (qu_seconds() < gUi->noteUntil) {
-        simple_text(12.0, HINT_Y + 2.0, QU_TEXT, QU_WINDOW_W - 24.0, kNote, gUi->note);
+        simple_text(12.0, HINT_Y + 2.0, QU_TEXT, room, kNote, gUi->note);
     } else if ((gUi->drag != eDragNone) && (gUi->drag != eDragDot)) {
         name_place(gUi->place, name, sizeof(name));
         qu_text(place_channel(gUi->place), place_id(gUi->place), qu_at(gUi->place), value, sizeof(value));
         snprintf(line, sizeof(line), "%s: %s", name, value);
-        simple_text(12.0, HINT_Y + 2.0, QU_TEXT, QU_WINDOW_W - 24.0, gSimpleWhite, line);
+        simple_text(12.0, HINT_Y + 2.0, QU_TEXT, room, gSimpleWhite, line);
     } else if ((gUi->chosen >= 0) && gUi->typing.on) {
         name_place(gUi->chosen, name, sizeof(name));
         snprintf(line, sizeof(line), "%s: %s_   Return sets it, Escape leaves it", name, gUi->typing.text);
-        simple_text(12.0, HINT_Y + 2.0, QU_TEXT, QU_WINDOW_W - 24.0, gSimpleWhite, line);
+        simple_text(12.0, HINT_Y + 2.0, QU_TEXT, room, gSimpleWhite, line);
     } else if ((hit != NULL) && (hit->kind >= 0)) {
-        simple_text(12.0, HINT_Y + 2.0, QU_TEXT, QU_WINDOW_W - 24.0, gSimpleSoft, hint_for(hit, line, sizeof(line)));
+        simple_text(12.0, HINT_Y + 2.0, QU_TEXT, room, gSimpleSoft, hint_for(hit, line, sizeof(line)));
+    }
+
+    if (gUi->learning < 0) {                // whose Cancel is there
+        qu_button(QU_WINDOW_W - TIPS_W - 4.0, QU_WINDOW_H - 19.0, TIPS_W, 18.0, eHitTips, 0, gQuOff, tooltip_on() ? "Tooltips: On" : "Tooltips: Off");
     }
 }
 
@@ -759,6 +777,8 @@ static void keep_to_model(void) {
     gUi->layer   = (gUi->layer < layers(all)) ? gUi->layer : 0;
 }
 
+static bool gPressed;               // the tooltip has been told of a press
+
 static void draw_frame(void * user, int pixelWidth, int pixelHeight) {
     gUi = user;
     qu_app_tick();
@@ -768,9 +788,15 @@ static void draw_frame(void * user, int pixelWidth, int pixelHeight) {
         end_drag();                 // the release went elsewhere, or the mixer did
     }
 
+    if (gPressed && !qu_mouse_down()) {
+        gPressed = false;
+        tooltip_pressed(false);     // a release is only told of after a drag
+    }
+
     if (!gFontReady || !simple_window_begin(&gUi->window, pixelWidth, pixelHeight, QU_WINDOW_W)) {
         return;
     }
+    tooltip_begin((synthlib_panel_view_pointed_at() == user) && !qu_sheet_up(), gMouse, qu_seconds());
     qu_rect(0.0, 0.0, QU_WINDOW_W, QU_WINDOW_H, gQuPaneLow);
     draw_left();
 
@@ -798,6 +824,8 @@ static void draw_frame(void * user, int pixelWidth, int pixelHeight) {
     if ((gUi->learning >= 0) && (qu_seconds() >= gUi->noteUntil)) {
         qu_automation_learning_draw();
     }
+    qu_tip_hit(simple_window_hit(&gUi->window, gMouse.x, gMouse.y));
+    tooltip_draw(QU_WINDOW_W, QU_WINDOW_H, 0.0);
     qu_sheet_draw();
     simple_window_end();
 }
@@ -1048,6 +1076,8 @@ static bool press_hit(const tSimpleHit * hit, double x, double y) {
             break;
         case eHitHelp:      qu_show_help();
             break;
+        case eHitTips:      qu_app_turn_tooltips();
+            break;
         case eHitLog:       qu_turn_log();
             break;
         case eHitReadAgain: qu_link_read_again(qu_link());
@@ -1061,6 +1091,8 @@ static bool press_hit(const tSimpleHit * hit, double x, double y) {
 
 static bool draw_press(void * user, double x, double y) {
     gUi            = user;
+    gPressed       = true;
+    tooltip_pressed(true);
 
     if (qu_sheet_press(x, y)) {
         return false;
@@ -1124,7 +1156,9 @@ static void draw_drag_to(void * user, double x, double y) {
 static void draw_release(void * user, double x, double y) {
     (void)x;
     (void)y;
-    gUi = user;
+    gUi      = user;
+    gPressed = false;
+    tooltip_pressed(false);
     end_drag();
 }
 
@@ -1158,7 +1192,7 @@ static void show_place(void * user, double along, char * out, size_t length) {
     qu_text(place_channel(place), place_id(place), (int)lround(along * qu_top(place_channel(place), place_id(place))), out, length);
 }
 
-static bool draw_key(void * user, int key, unsigned int codepoint, bool isRepeat) {
+static bool key_taken(void * user, int key, unsigned int codepoint, bool isRepeat) {
     gUi = user;
     (void)isRepeat;
 
@@ -1193,6 +1227,18 @@ static bool draw_key(void * user, int key, unsigned int codepoint, bool isRepeat
         }
         gUi->typing.on = false;
     }
+    return true;
+}
+
+static bool draw_key(void * user, int key, unsigned int codepoint, bool isRepeat) {
+    if (key_taken(user, key, codepoint, isRepeat)) {
+        return true;
+    }
+
+    if (isRepeat || cmd_modifier_held() || ctrl_modifier_held() || qu_sheet_up() || !tooltip_key(codepoint)) {
+        return false;
+    }
+    qu_app_keep_tooltips();
     return true;
 }
 

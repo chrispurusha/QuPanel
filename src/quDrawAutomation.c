@@ -99,7 +99,7 @@ const char * qu_automation_hint(int kind) {
 // A press while a control is being given something. false: it was a way to get about, and does what it always does
 bool qu_automation_learn(int kind, int row) {
     switch (kind) {
-        case eHitChannel: case eHitMix: case eHitLayer: case eHitTab: case eHitGiveUp: case eHitHelp: case eHitLog: case eHitZoom: case eHitPage:
+        case eHitChannel: case eHitMix: case eHitLayer: case eHitTab: case eHitGiveUp: case eHitHelp: case eHitTips: case eHitLog: case eHitZoom: case eHitPage:
             gUi->learning = ((kind == eHitPage) && (row != ePageMixer)) ? -1 : gUi->learning;
             return false;
 

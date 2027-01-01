@@ -14,3 +14,6 @@ SynthLib's view draws nothing while the window is wholly covered or minimised, s
 
 ## §5 Layers
 Inputs in twelves, then stereo and FX, the mixes, and DCAs with mute groups. Groups and matrix share the mixes' layer where all fit in twelve, as on the Qu-24, and otherwise have their own.
+
+## §6 Tooltips
+`qu_tip()` is for a read-out, said as it is drawn. What can be pressed is found from the hits at the end of the frame (`qu_tip_hit()`), by its kind or by its setting's number, so a new setting needs one line in `quDrawTips.c`. The button at the foot turns them off, as the plug-in and Linux have no menu; the choice is kept in the settings as `tooltips`. The foot's own hints stay as they were.
