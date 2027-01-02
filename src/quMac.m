@@ -20,6 +20,7 @@
 
 #import <Cocoa/Cocoa.h>
 
+#include "synthlibFolder.h"
 #include "quApp.h"
 #include "quDraw.h"
 #include "quPlatform.h"
@@ -37,11 +38,13 @@ void qu_show_help(void) {
 }
 
 bool qu_library_folder(char * out, size_t length) {
-    NSString *   support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
-    NSString *   folder  = [support stringByAppendingPathComponent:@APP_NAME "/Library"];
+    char         own[1024];
+    NSString *   folder  = @(synthlib_folder_file(APP_NAME, "Library", own, sizeof(own)));
 
+    synthlib_folder_make(APP_NAME);
 #if defined (QU_TEST)
     const char * given   = getenv("QUPANEL_FOLDER");            // tests keep theirs apart
+    NSString *   support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
 
     folder = (given != NULL) ? @(given) : [support stringByAppendingPathComponent:@APP_NAME "Test/Library"];
 #endif
@@ -110,24 +113,24 @@ double qu_seconds(void) {
 
 // ---- Questions: each waits for the click that asked to be over, as it runs an event loop of its own -----------------
 
-void qu_ask(const char * title, const char * message, const char * button, void ( *done )(int what), int what) {
+void qu_ask(const char * title, const char * message, const char * button, void (*done)(int what), int what) {
     NSString * says = @(title), * more = @(message), * yes = @(button);
 
     dispatch_async(dispatch_get_main_queue(), ^{
         bool agreed;
 
 #if defined (QU_TEST)
-        agreed = qu_script_answer(says.UTF8String, NULL, 0);
+        agreed                                       = qu_script_answer(says.UTF8String, NULL, 0);
         (void)more;
         (void)yes;
 #else
-        NSAlert * alert = [[NSAlert alloc] init];
+        NSAlert * alert                              = [[NSAlert alloc] init];
 
-        alert.messageText = says;
-        alert.informativeText = more;
+        alert.messageText                            = says;
+        alert.informativeText                        = more;
         [alert addButtonWithTitle:@"Cancel"];           // the first is what Return presses
         [alert addButtonWithTitle:yes].keyEquivalent = @"";
-        agreed = [alert runModal] == NSAlertSecondButtonReturn;
+        agreed                                       = [alert runModal] == NSAlertSecondButtonReturn;
 #endif
 
         if (agreed && (qu_link() != NULL)) {
@@ -136,7 +139,7 @@ void qu_ask(const char * title, const char * message, const char * button, void 
     });
 }
 
-void qu_ask_text(const char * title, const char * message, const char * now, void ( *done )(int what, const char * text), int what) {
+void qu_ask_text(const char * title, const char * message, const char * now, void (*done)(int what, const char * text), int what) {
     NSString * says = @(title), * more = @(message), * first = @(now);
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -145,20 +148,20 @@ void qu_ask_text(const char * title, const char * message, const char * now, voi
 
 #if defined (QU_TEST)
         snprintf(text, sizeof(text), "%s", first.UTF8String);
-        agreed = qu_script_answer(says.UTF8String, text, sizeof(text));
+        agreed                             = qu_script_answer(says.UTF8String, text, sizeof(text));
         (void)more;
 #else
-        NSAlert *     alert = [[NSAlert alloc] init];
-        NSTextField * field = [[NSTextField alloc] initWithFrame:NSMakeRect(0.0, 0.0, 260.0, 24.0)];
+        NSAlert * alert                    = [[NSAlert alloc] init];
+        NSTextField * field                = [[NSTextField alloc] initWithFrame:NSMakeRect(0.0, 0.0, 260.0, 24.0)];
 
-        field.stringValue = first;
-        alert.messageText = says;
-        alert.informativeText = more;
-        alert.accessoryView = field;
+        field.stringValue                  = first;
+        alert.messageText                  = says;
+        alert.informativeText              = more;
+        alert.accessoryView                = field;
         [alert addButtonWithTitle:@"OK"];
         [alert addButtonWithTitle:@"Cancel"];
         alert.window.initialFirstResponder = field;
-        agreed = [alert runModal] == NSAlertFirstButtonReturn;
+        agreed                             = [alert runModal] == NSAlertFirstButtonReturn;
         snprintf(text, sizeof(text), "%s", [field.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet].UTF8String);
 #endif
 
@@ -174,9 +177,9 @@ typedef struct {
     NSInteger chosen;
 } tTarget;
 
-static Class gTargetClass;      // made at run time: notes §2
+static Class  gTargetClass;     // made at run time: notes §2
 static void * (*gViewOf)(void * ui);
-static bool (* gResize)(void * ui, double width, double height);
+static bool   (*gResize)(void * ui, double width, double height);
 
 static void target_choose(id self, SEL _cmd, NSMenuItem * item) {
     (void)_cmd;
@@ -192,7 +195,7 @@ static id new_target(void) {
     return [[gTargetClass alloc] init];
 }
 
-void qu_zoom_with(void * ( *viewOf )(void * ui), bool ( *resize )(void * ui, double width, double height)) {
+void qu_zoom_with(void * ( *viewOf)(void * ui), bool (*resize)(void * ui, double width, double height)) {
     gViewOf = viewOf;
     gResize = resize;
 }
@@ -231,7 +234,7 @@ void qu_choose_zoom(void * ui) {
     dispatch_async(dispatch_get_main_queue(), ^{
         tTarget * chosen = synthlib_runtime_class_state(gTargetClass, target);
 
-        chosen->chosen = 0;
+        chosen->chosen   = 0;
 #if defined (QU_TEST)
         qu_script_pick((__bridge void *)menu);
 #else

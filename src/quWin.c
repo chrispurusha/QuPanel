@@ -29,6 +29,7 @@
 #include <time.h>
 #include <wchar.h>
 
+#include "synthlibFolder.h"
 #include "quFiles.h"
 #include "quPlatform.h"
 
@@ -63,7 +64,19 @@ static bool folder_in(int which, const char * within, char * out, size_t length)
 }
 
 bool qu_library_folder(char * out, size_t length) {
+#if defined (QU_TEST)
     return folder_in(CSIDL_APPDATA, "Library", out, length);
+#else
+    synthlib_folder_make(APP_NAME);
+    synthlib_folder_file(APP_NAME, "Library", out, length);
+
+    for (char * c = out; *c != '\0'; c++) {
+        if (*c == '/') {
+            *c = '\\';
+        }
+    }
+    return qu_folder_make(out);
+#endif
 }
 
 void qu_show_library(void) {

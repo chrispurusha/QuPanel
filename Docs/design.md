@@ -38,7 +38,7 @@ The same connection moves faders, phantom power and scenes, and needs no passwor
 Channel, setting and send numbers mean the same on all; what differs is how many there are, and where each meter is. One table in `quModel.c` holds that, chosen by the number in the mixer's greeting, and everything else asks it. A model not in the table is shown as a Qu-24 and says "unknown model". See `code-notes/quModel.md` §3.
 
 ## The library
-Files of the mixer's current settings, in `~/Library/Application Support/QuPanel/Library`: one is written only when asked, or before a restore. Saving and comparing only read. A restore sends what differs and nothing else, after a question naming how many; locked, it does nothing. It reads the mixer again at the end and says what did not take. The protocol gives only the current mix, so the hundred stored scenes are out of reach short of recalling each.
+Files of the mixer's current settings, in `/Users/Shared/ChrisPurusha/QuPanel/Library`: one is written only when asked, or before a restore. Saving and comparing only read. A restore sends what differs and nothing else, after a question naming how many; locked, it does nothing. It reads the mixer again at the end and says what did not take. The protocol gives only the current mix, so the hundred stored scenes are out of reach short of recalling each.
 
 ## One connection for many windows
 
